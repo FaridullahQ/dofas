@@ -125,6 +125,42 @@ class ArcsGrant(models.Model):
                 "%(names)s. Go to Compliance Reviews and Pass or Waive them "
                 "first.", g=self.display_name, names=names))
 
+    # ------------------------------------ single source for the signed document
+    # For every restricted funding model the signed agreement is evidenced by
+    # an active Agreement Version (activating one already requires the signed
+    # document to be attached to it). arcs_compliance's grant-level attachment
+    # gate and indicators would otherwise ask for the very same file again on
+    # the grant itself. Unrestricted grants have no Agreement Version, so they
+    # keep the original grant-level behaviour untouched.
+    def _requires_grant_level_attachment(self):
+        self.ensure_one()
+        if self.is_restricted:
+            return False
+        return super()._requires_grant_level_attachment()
+
+    @api.depends("is_restricted", "current_agreement_id")
+    def _compute_compliance_state(self):
+        super()._compute_compliance_state()
+        for g in self.filtered("is_restricted"):
+            g.agreement_attached = bool(g.current_agreement_id)
+
+    def _search_agreement_attached(self, operator, value):
+        """Same semantics as the computed value above, so the Compliance
+        Reports 'Missing Signed Agreement' filter agrees with the form."""
+        if operator not in ("=", "!="):
+            raise UserError(_("'agreement_attached' only supports the = and != operators."))
+        want_true = (operator == "=") == bool(value)
+        Grant = self.env["arcs.grant"].sudo().with_context(active_test=False)
+        loose_ids = set(self.env["ir.attachment"].sudo().search([
+            ("res_model", "=", "arcs.grant"), ("res_id", "!=", False),
+        ]).mapped("res_id"))
+        attached_ids = Grant.search([
+            "|",
+            "&", ("is_restricted", "=", True), ("current_agreement_id", "!=", False),
+            "&", ("is_restricted", "=", False), ("id", "in", list(loose_ids)),
+        ]).ids
+        return [("id", "in" if want_true else "not in", attached_ids)]
+
     # -------------------------------------------- stricter approval gate
     def action_approve(self):
         for g in self:

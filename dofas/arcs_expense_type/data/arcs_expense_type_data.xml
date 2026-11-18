@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Loaded once; noupdate so edits/renames/archiving by Finance survive upgrades. -->
+    <data noupdate="1">
+        <record id="expense_type_salaries" model="arcs.expense.type">
+            <field name="name">Salaries</field>
+            <field name="code">SAL</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="expense_type_communication" model="arcs.expense.type">
+            <field name="name">Communication</field>
+            <field name="code">COM</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="expense_type_office_running" model="arcs.expense.type">
+            <field name="name">Office Running Cost</field>
+            <field name="code">ORC</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="expense_type_small_repairing" model="arcs.expense.type">
+            <field name="name">Small Repairing</field>
+            <field name="code">REP</field>
+            <field name="sequence">40</field>
+        </record>
+        <record id="expense_type_winter_heating" model="arcs.expense.type">
+            <field name="name">Winter Heating Cost</field>
+            <field name="code">HEAT</field>
+            <field name="sequence">50</field>
+        </record>
+        <record id="expense_type_transport" model="arcs.expense.type">
+            <field name="name">Transport</field>
+            <field name="code">TRN</field>
+            <field name="sequence">60</field>
+        </record>
+        <record id="expense_type_stationery" model="arcs.expense.type">
+            <field name="name">Stationery</field>
+            <field name="code">STA</field>
+            <field name="sequence">70</field>
+        </record>
+        <record id="expense_type_fuel" model="arcs.expense.type">
+            <field name="name">Fuel Cost</field>
+            <field name="code">FUEL</field>
+            <field name="sequence">80</field>
+        </record>
+        <record id="expense_type_per_diem" model="arcs.expense.type">
+            <field name="name">Per Diem</field>
+            <field name="code">PD</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="expense_type_accommodation" model="arcs.expense.type">
+            <field name="name">Accommodation</field>
+            <field name="code">ACC</field>
+            <field name="sequence">100</field>
+        </record>
+        <record id="expense_type_hall_fee" model="arcs.expense.type">
+            <field name="name">Hall Fee</field>
+            <field name="code">HALL</field>
+            <field name="sequence">110</field>
+        </record>
+    </data>
+</odoo>

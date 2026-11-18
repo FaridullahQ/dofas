@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Reimbursement",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.0.1",
     "summary": "Reimbursement claim engine: bundle approved expenses -> submit for donor "
                "validation -> approved/rejected -> fund receipt -> final report, for "
                "grants on the Reimbursement funding model.",

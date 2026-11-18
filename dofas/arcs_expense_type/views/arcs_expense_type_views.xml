@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcs_expense_type_tree" model="ir.ui.view">
+        <field name="name">arcs.expense.type.tree</field>
+        <field name="model">arcs.expense.type</field>
+        <field name="arch" type="xml">
+            <tree string="Expense Types" decoration-muted="not active">
+                <field name="sequence" widget="handle"/>
+                <field name="active" column_invisible="1"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+            </tree>
+        </field>
+    </record>
+    <record id="view_arcs_expense_type_form" model="ir.ui.view">
+        <field name="name">arcs.expense.type.form</field>
+        <field name="model">arcs.expense.type</field>
+        <field name="arch" type="xml">
+            <form string="Expense Type">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Per Diem"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code" placeholder="e.g. PD"/>
+                        </group>
+                        <group>
+                            <field name="sequence"/>
+                        </group>
+                    </group>
+                    <separator string="Description"/>
+                    <field name="description" nolabel="1" placeholder="What costs belong under this type..."/>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+    <record id="view_arcs_expense_type_search" model="ir.ui.view">
+        <field name="name">arcs.expense.type.search</field>
+        <field name="model">arcs.expense.type</field>
+        <field name="arch" type="xml">
+            <search string="Search Expense Types">
+                <field name="name" string="Expense Type"
+                       filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_arcs_expense_type" model="ir.actions.act_window">
+        <field name="name">Expense Types</field>
+        <field name="res_model">arcs.expense.type</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add an expense type</p>
+            <p>
+                The kinds of cost you want to tell apart on expenses - for example
+                Salaries, Per Diem or Fuel Cost. Pick one on any expense, then filter
+                or group the Expenses list by it.
+            </p>
+        </field>
+    </record>
+</odoo>

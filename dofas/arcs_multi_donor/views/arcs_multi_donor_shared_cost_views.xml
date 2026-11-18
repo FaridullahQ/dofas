@@ -50,8 +50,9 @@
                             <field name="total_amount" readonly="state != 'draft'"/>
                         </group>
                     </group>
-                    <group>
-                        <field name="description" nolabel="1" placeholder="What is this shared cost for?"/>
+                    <group col="1">
+                        <field name="description" nolabel="1" colspan="2"
+                               placeholder="What is this shared cost for?"/>
                     </group>
                     <notebook>
                         <page name="split" string="Split Across Members">

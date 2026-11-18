@@ -18,8 +18,11 @@
                 </button>
             </xpath>
             <xpath expr="//page[@name='financial']" position="inside">
-                <separator string="Fund Release Schedule" invisible="not is_restricted"/>
-                <field name="release_schedule_ids" invisible="not is_restricted">
+                <field name="funding_model" invisible="1"/>
+                <separator string="Fund Release Schedule"
+                           invisible="not is_restricted or (funding_model in ('reimbursement', 'revolving_fund') and not release_schedule_ids)"/>
+                <field name="release_schedule_ids"
+                       invisible="not is_restricted or (funding_model in ('reimbursement', 'revolving_fund') and not release_schedule_ids)">
                     <tree editable="bottom" decoration-danger="status=='overdue'" decoration-success="status=='received'">
                         <field name="grant_id" column_invisible="1"/>
                         <field name="currency_id" column_invisible="1"/>
@@ -49,6 +52,37 @@
                         <field name="state" widget="badge"/>
                     </tree>
                 </field>
+            </xpath>
+            <xpath expr="//page[@name='documents']" position="attributes">
+                <attribute name="invisible">is_restricted and not attachment_ids</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Compliance tab: for restricted funding models the signed agreement is
+         evidenced by the active Agreement Version, so the grant never asks for
+         the same file again. Unrestricted grants keep the original behaviour. -->
+    <record id="view_arcs_grant_form_governance_compliance" model="ir.ui.view">
+        <field name="name">arcs.grant.form.governance.compliance</field>
+        <field name="model">arcs.grant</field>
+        <field name="inherit_id" ref="arcs_compliance.view_arcs_grant_form_compliance"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('alert-warning')]" position="attributes">
+                <attribute name="invisible">agreement_attached or is_restricted</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('alert-warning')]" position="after">
+                <div class="alert alert-warning d-flex align-items-center" role="alert"
+                     invisible="agreement_attached or not is_restricted">
+                    <i class="fa fa-exclamation-triangle me-2" title="Action needed"/>
+                    <span>No active Agreement Version yet. Attach the signed document to an
+                        <b>Agreement Version</b> and activate it before approving - nothing needs to be
+                        attached on the grant itself.
+                    </span>
+                </div>
+            </xpath>
+            <!-- the group holding the grant-level "Attached documents" count -->
+            <xpath expr="//field[@name='attachment_count']/.." position="attributes">
+                <attribute name="invisible">is_restricted</attribute>
             </xpath>
         </field>
     </record>

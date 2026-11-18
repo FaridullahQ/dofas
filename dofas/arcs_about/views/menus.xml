@@ -6,7 +6,7 @@
               groups="arcs_about.group_arcs_about"/>
     <menuitem id="menu_arcs_about" name="User Guide"
               parent="menu_arcs_about_root"
-              action="action_arcs_about" sequence="10"/>
+              action="action_arcs_about_guide" sequence="10"/>
     <menuitem id="menu_arcs_faq" name="FAQs"
               parent="menu_arcs_about_root"
               action="action_arcs_faq" sequence="20"/>

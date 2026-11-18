@@ -49,11 +49,17 @@ class ArcsProject(models.Model):
     _sql_constraints = [("code_uniq", "unique(code, company_id)",
                          "The Project Code must be unique per company.")]
 
-    @api.constrains("date_start", "date_end", "grant_id")
+    @api.constrains("date_start", "date_end", "grant_id", "program_id")
     def _check_dates(self):
         for p in self:
             if p.date_start and p.date_end and p.date_start > p.date_end:
                 raise ValidationError(_("Project start date cannot be later than its end date."))
+            pr = p.program_id
+            if pr.date_start and pr.date_end and p.date_start and p.date_end:
+                if p.date_start < pr.date_start or p.date_end > pr.date_end:
+                    raise ValidationError(_(
+                        "Project dates must fall within the program period (%(s)s to %(e)s).",
+                        s=pr.date_start, e=pr.date_end))
             g = p.grant_id
             if g.date_start and g.date_end and p.date_start and p.date_end:
                 if p.date_start < g.date_start or p.date_end > g.date_end:

@@ -1,0 +1,134 @@
+.o_arcs_guide {
+    --o-arcs-navy: #1F3A5F;
+    --o-arcs-gold: #C9A24B;
+    --o-arcs-teal: #1D9E75;
+    --o-arcs-border: #E7E9F0;
+    --o-arcs-ink: #1F2430;
+    --o-arcs-muted: #8A8F9C;
+
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 100%;
+    background: #F7F7FB;
+    color: var(--o-arcs-ink);
+    outline: none;
+    font-size: 14px;
+
+    .o_arcs_guide_topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 16px 24px;
+        background: #fff;
+        border-bottom: 1px solid var(--o-arcs-border);
+    }
+    .o_arcs_guide_progress {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+    }
+    .o_arcs_guide_count {
+        font-weight: 600;
+        color: var(--o-arcs-navy);
+    }
+    .o_arcs_guide_title {
+        color: var(--o-arcs-muted);
+        font-size: 13px;
+    }
+    .o_arcs_guide_dots {
+        display: flex;
+        gap: 8px;
+    }
+    .o_arcs_dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--o-arcs-border);
+        cursor: pointer;
+        transition: background .15s ease, transform .15s ease;
+        &:hover { background: var(--o-arcs-gold); transform: scale(1.15); }
+        &.o_active { background: var(--o-arcs-navy); }
+    }
+
+    .o_arcs_guide_body {
+        flex: 1 1 auto;
+        overflow: auto;
+        padding: 28px 32px;
+        display: flex;
+        justify-content: center;
+    }
+    .o_arcs_slide {
+        width: 100%;
+        max-width: 760px;
+        background: #fff;
+        border: 1px solid var(--o-arcs-border);
+        border-radius: 14px;
+        padding: 28px 32px;
+        box-shadow: 0 1px 2px rgba(31, 41, 61, .04), 0 1px 8px rgba(31, 41, 61, .04);
+        animation: o_arcs_slide_in .18s ease;
+    }
+    .o_arcs_slide_h {
+        color: var(--o-arcs-navy);
+        font-weight: 700;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--o-arcs-gold);
+    }
+    .o_arcs_guide_logo {
+        max-height: 72px;
+        max-width: 220px;
+        object-fit: contain;
+    }
+    .o_arcs_guide_contact {
+        margin-top: 14px;
+        i { color: var(--o-arcs-gold); width: 18px; }
+    }
+
+    .o_arcs_steplist {
+        line-height: 1.9;
+        margin: 0;
+        padding-left: 22px;
+        li { margin-bottom: 6px; }
+    }
+    .o_arcs_glossary {
+        line-height: 1.6;
+        margin: 0;
+        dt {
+            color: var(--o-arcs-navy);
+            font-weight: 700;
+            margin-top: 10px;
+        }
+        dd {
+            margin-left: 0;
+            margin-bottom: 2px;
+        }
+    }
+
+    .o_arcs_guide_navbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 24px;
+        background: #fff;
+        border-top: 1px solid var(--o-arcs-border);
+    }
+    .o_arcs_nav_btn {
+        min-width: 130px;
+    }
+    .o_arcs_guide_hint {
+        font-size: 12px;
+        display: none;
+    }
+    @media (min-width: 900px) {
+        .o_arcs_guide_hint { display: inline; }
+    }
+}
+
+@keyframes o_arcs_slide_in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_arcs_expense_type" name="Expense Types" parent="arcs_base.menu_arcs_master"
+              action="action_arcs_expense_type" sequence="70"/>
+</odoo>

@@ -13,6 +13,13 @@
                     <field name="reimbursement_claim_count" widget="statinfo" string="Claims"/>
                 </button>
             </xpath>
+            <!-- Reimbursement is spend-first: expenses are deliberately NOT gated on funds
+                 already received, so the cash-basis toggle does not apply here. It stays
+                 visible if it was already switched on, so nothing is hidden silently. -->
+            <xpath expr="//page[@name='financial']//field[@name='enforce_cash_availability']"
+                   position="attributes">
+                <attribute name="invisible">funding_model == 'reimbursement' and not enforce_cash_availability</attribute>
+            </xpath>
             <xpath expr="//page[@name='financial']" position="inside">
                 <group string="Reimbursement" invisible="funding_model != 'reimbursement'">
                     <field name="reimbursement_claimed_total"/>

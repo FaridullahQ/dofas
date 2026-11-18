@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcs_expense_type_tree_operating" model="ir.ui.view">
+        <field name="name">arcs.expense.type.tree.operating</field>
+        <field name="model">arcs.expense.type</field>
+        <field name="inherit_id" ref="arcs_expense_type.view_arcs_expense_type_tree"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="quantity_unit" optional="show"/>
+                <field name="show_quantity_rate" optional="show"/>
+                <field name="show_period" optional="show"/>
+                <field name="show_persons" optional="show"/>
+                <field name="show_supplier" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_arcs_expense_type_form_operating" model="ir.ui.view">
+        <field name="name">arcs.expense.type.form.operating</field>
+        <field name="model">arcs.expense.type</field>
+        <field name="inherit_id" ref="arcs_expense_type.view_arcs_expense_type_form"/>
+        <field name="arch" type="xml">
+            <field name="code" position="after">
+                <field name="show_quantity_rate"/>
+                <field name="quantity_unit" placeholder="e.g. days, litres, nights"
+                       invisible="not show_quantity_rate"/>
+                <field name="show_period"/>
+                <field name="show_persons"/>
+                <field name="show_supplier"/>
+            </field>
+        </field>
+    </record>
+</odoo>

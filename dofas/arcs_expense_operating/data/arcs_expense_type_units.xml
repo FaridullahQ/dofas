@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Install-time starting values only (noupdate): Finance's later edits to
+         the units and field choices on Expense Types are never overwritten. -->
+    <data noupdate="1">
+        <function model="arcs.expense.type" name="_apply_default_matrix"/>
+    </data>
+</odoo>

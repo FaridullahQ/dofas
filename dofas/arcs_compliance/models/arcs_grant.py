@@ -61,10 +61,20 @@ class ArcsGrant(models.Model):
                 lines |= donor_lists.line_ids
             g.donor_checklist_line_ids = lines
 
+    def _requires_grant_level_attachment(self):
+        """Extension hook. Return False when the signed agreement is already
+        evidenced somewhere else (e.g. arcs_grant_governance's Agreement
+        Versions, whose activation requires the signed document), so the
+        grant itself must not ask for the same file a second time.
+        Default: True - behaviour is unchanged unless a module overrides it."""
+        self.ensure_one()
+        return True
+
     def action_approve(self):
         # Gate: a signed agreement attachment is required before approval.
         for g in self:
-            if g.state == "review" and not g._attachment_count():
+            if (g.state == "review" and g._requires_grant_level_attachment()
+                    and not g._attachment_count()):
                 raise UserError(_(
                     "Attach the signed agreement before approving grant '%s'.", g.name))
         return super().action_approve()

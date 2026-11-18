@@ -29,12 +29,12 @@ class ResCompany(models.Model):
         help="Counterpart account credited when an expense is posted.")
     arcs_demo_data_enabled = fields.Boolean(
         string="Demo Data Enabled", default=False, copy=False,
-        help="Generates a realistic, interconnected demo dataset - donors, grants, "
-             "budgets, the full Acquisition Four-Form flow (including an insufficient-"
-             "funds recovery), expenses, fund receipts, advances, and assets - to see "
-             "every feature in action. Switching this off removes everything it "
-             "created, and only what it created; nothing you've entered yourself "
-             "is touched.")
+        help="Loads a complete training dataset - one record for every state of "
+             "every process, all seven funding models, and nine role users. It also "
+             "creates any missing accounts, journals and company settings, so use it "
+             "on test or training databases only. Switching this off removes only "
+             "what it created and restores the settings it filled in; nothing you "
+             "entered yourself is touched.")
 
     def write(self, vals):
         if "arcs_demo_data_enabled" in vals:

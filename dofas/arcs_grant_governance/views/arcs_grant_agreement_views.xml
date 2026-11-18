@@ -46,7 +46,7 @@
                         </group>
                     </group>
                     <group>
-                        <field name="notes" nolabel="1" placeholder="Notes about this version, e.g. what changed from the previous one..."/>
+                        <field name="notes" placeholder="Notes about this version, e.g. what changed from the previous one..."/>
                     </group>
                     <p class="text-muted">Attach the signed document itself in the chatter below before activating.</p>
                 </sheet>

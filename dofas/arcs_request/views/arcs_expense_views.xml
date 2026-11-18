@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="arcs_expense.view_arcs_expense_form"/>
         <field name="arch" type="xml">
             <field name="budget_line_id" position="before">
-                <field name="request_id" readonly="1"/>
+                <field name="request_id" readonly="0"/>
             </field>
         </field>
     </record>

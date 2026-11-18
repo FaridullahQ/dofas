@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Primary form: a copy of the standard expense form (including every
+         extension already applied to it) rearranged for operating expenses.
+         The standard Expenses form is left completely untouched. -->
+    <record id="view_arcs_operating_expense_form" model="ir.ui.view">
+        <field name="name">arcs.expense.operating.form</field>
+        <field name="model">arcs.expense</field>
+        <field name="mode">primary</field>
+        <field name="inherit_id" ref="arcs_expense.view_arcs_expense_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="string">Operating Expense</attribute>
+            </xpath>
+            <!-- fields re-placed in the new sections below -->
+            <xpath expr="//sheet//field[@name='zone_id']" position="replace"/>
+            <xpath expr="//sheet//field[@name='department_id']" position="replace"/>
+            <xpath expr="//sheet//field[@name='project_id']" position="replace"/>
+            <xpath expr="//sheet//field[@name='activity_id']" position="replace"/>
+            <xpath expr="//sheet//field[@name='expense_type_id']" position="replace"/>
+            <xpath expr="//sheet//field[@name='amount']" position="replace"/>
+            <xpath expr="//sheet//field[@name='date']" position="replace"/>
+
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="invisible">not show_supplier</attribute>
+            </xpath>
+
+            <!-- 1. Entry block, in typing order: what + who + which activity on the
+                 left; which grant / budget line + date on the right. -->
+            <xpath expr="//sheet/group" position="before">
+                <field name="is_operating" invisible="1"/>
+                <field name="program_currency_id" invisible="1"/>
+                <field name="show_quantity_rate" invisible="1"/>
+                <field name="show_period" invisible="1"/>
+                <field name="show_persons" invisible="1"/>
+                <field name="show_supplier" invisible="1"/>
+                <group>
+                    <group name="op_left">
+                        <field name="expense_type_id" required="1"
+                               options="{'no_create': True, 'no_open': True}"
+                               readonly="state != 'draft'"/>
+                        <field name="requested_by" options="{'no_create': True}"
+                               readonly="state != 'draft'"/>
+                        <field name="activity_id" options="{'no_create': True}"
+                               domain="[('project_id', '=?', project_id)]"
+                               readonly="state != 'draft'"/>
+                    </group>
+                    <group name="op_right"/>
+                </group>
+                <group>
+                    <group name="op_amount">
+                        <field name="amount" required="1" placeholder="Enter expense amount"/>
+                    </group>
+                    <group>
+                        <field name="attachment_count"/>
+                    </group>
+                </group>
+                <group string="Description">
+                    <field name="description" nolabel="1" colspan="2"
+                           placeholder="Describe the expense..." readonly="state != 'draft'"/>
+                </group>
+            </xpath>
+            <!-- Grant and Budget Line are the standard fields, moved (not copied) so every
+                 attribute and funding-model extension keeps working. A move must be a
+                 direct child of the insertion spec, hence the separate spec. -->
+            <xpath expr="//group[@name='op_right']" position="inside">
+                <xpath expr="//field[@name='grant_id']" position="move"/>
+                <xpath expr="//field[@name='budget_line_id']" position="move"/>
+                <field name="date"/>
+            </xpath>
+
+            <!-- 2. Supporting detail in tabs. -->
+            <xpath expr="//sheet/group[last()]" position="after">
+                <notebook>
+                    <page string="Quantity &amp; Period" name="quantity_period"
+                          invisible="not show_quantity_rate and not show_period and not show_persons">
+                        <group>
+                            <group string="Quantity" invisible="not show_quantity_rate">
+                                <field name="persons" invisible="not show_persons"
+                                       readonly="state != 'draft'"/>
+                                <field name="quantity" readonly="state != 'draft'"/>
+                                <field name="quantity_unit" invisible="not quantity_unit"/>
+                                <field name="unit_rate" readonly="state != 'draft'"/>
+                            </group>
+                            <group string="Period" invisible="not show_period">
+                                <field name="period_from" readonly="state != 'draft'"/>
+                                <field name="period_to" readonly="state != 'draft'"/>
+                            </group>
+                        </group>
+                    </page>
+                    <page string="Requesting Unit" name="requesting_unit">
+                        <group>
+                            <group>
+                                <field name="requested_by_employee_code"/>
+                                <field name="department_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                                <field name="department_manager_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                            </group>
+                            <group>
+                                <field name="region_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                                <field name="zone_id" string="Province"
+                                       options="{'no_create': True}"
+                                       domain="[('kind', '=', 'province'), ('parent_id', '=?', region_id)]"
+                                       readonly="state != 'draft'"/>
+                                <field name="budget_holder_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                            </group>
+                        </group>
+                    </page>
+                    <page string="Program / Project / Activity" name="activity_project_program">
+                        <group>
+                            <group string="Program">
+                                <field name="program_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                                <field name="program_planned_cost"/>
+                                <field name="program_available_amount"/>
+                            </group>
+                            <group string="Project">
+                                <field name="project_id" options="{'no_create': True}"
+                                       domain="[('grant_id', '=?', grant_id), ('program_id', '=?', program_id)]"
+                                       readonly="state != 'draft'"/>
+                                <field name="project_planned_cost"/>
+                                <field name="project_available_amount"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Activity">
+                                <field name="activity_planned_cost"/>
+                                <field name="activity_available_amount"/>
+                            </group>
+                        </group>
+                    </page>
+                    <page string="Funding &amp; Accounting" name="funding_accounting"/>
+                </notebook>
+            </xpath>
+            <xpath expr="//page[@name='funding_accounting']" position="inside">
+                <xpath expr="//sheet/group[last()]" position="move"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_arcs_operating_expense_tree" model="ir.ui.view">
+        <field name="name">arcs.expense.operating.tree</field>
+        <field name="model">arcs.expense</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="state=='cancelled'" decoration-success="state=='posted'">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="requested_by"/>
+                <field name="department_id" optional="show"/>
+                <field name="expense_type_id"/>
+                <field name="activity_id" optional="show"/>
+                <field name="grant_id" optional="hide"/>
+                <field name="quantity" optional="hide"/>
+                <field name="quantity_unit" optional="hide"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state=='submitted'"
+                       decoration-success="state in ('approved','posted')"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_arcs_operating_expense_search" model="ir.ui.view">
+        <field name="name">arcs.expense.operating.search</field>
+        <field name="model">arcs.expense</field>
+        <field name="arch" type="xml">
+            <search string="Search Operating Expenses">
+                <field name="name"/>
+                <field name="requested_by"/>
+                <field name="expense_type_id"/>
+                <field name="department_id"/>
+                <field name="activity_id"/>
+                <field name="grant_id"/>
+                <separator/>
+                <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
+                <filter name="to_approve" string="To Approve" domain="[('state','=','submitted')]"/>
+                <filter name="approved" string="Approved" domain="[('state','=','approved')]"/>
+                <filter name="posted" string="Posted" domain="[('state','=','posted')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="g_type" string="Expense Type" context="{'group_by':'expense_type_id'}"/>
+                    <filter name="g_requester" string="Requested By" context="{'group_by':'requested_by'}"/>
+                    <filter name="g_department" string="Department" context="{'group_by':'department_id'}"/>
+                    <filter name="g_state" string="Status" context="{'group_by':'state'}"/>
+                    <filter name="g_month" string="Month" context="{'group_by':'date:month'}"/>
+                </group>
+                <searchpanel>
+                    <field name="state" string="Status" icon="fa-flag" enable_counters="1"/>
+                    <field name="expense_type_id" string="Expense Type" icon="fa-sitemap" enable_counters="1" select="multi"/>
+                    <field name="department_id" string="Department" icon="fa-building" enable_counters="1" select="multi"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_arcs_operating_expense" model="ir.actions.act_window">
+        <field name="name">Operating Expenses</field>
+        <field name="res_model">arcs.expense</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('is_operating', '=', True)]</field>
+        <field name="context">{'default_is_operating': True}</field>
+        <field name="search_view_id" ref="view_arcs_operating_expense_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record an operating expense</p>
+            <p>
+                Salaries, communication, running costs, transport, fuel, per diem and the
+                like - picked by requester and activity, with the supporting document attached.
+            </p>
+        </field>
+    </record>
+    <record id="action_arcs_operating_expense_tree" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_arcs_operating_expense_tree"/>
+        <field name="act_window_id" ref="action_arcs_operating_expense"/>
+    </record>
+    <record id="action_arcs_operating_expense_form" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_arcs_operating_expense_form"/>
+        <field name="act_window_id" ref="action_arcs_operating_expense"/>
+    </record>
+</odoo>

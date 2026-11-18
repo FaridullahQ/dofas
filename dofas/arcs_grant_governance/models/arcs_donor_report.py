@@ -14,6 +14,18 @@ class ArcsDonorReport(models.Model):
     donor_feedback_date = fields.Date()
     donor_feedback_notes = fields.Text()
 
+    def report_compliance(self):
+        """The printed Compliance section reports the signed agreement as
+        'attached' from the grant's loose attachments. For a restricted grant
+        the signed document now lives on its active Agreement Version, so
+        count that instead of printing 'No' for a fully documented grant."""
+        data = super().report_compliance()
+        grant = self.grant_id
+        if grant.is_restricted and grant.current_agreement_id:
+            data["agreement_attached"] = True
+            data["attachment_count"] += grant.current_agreement_id.attachment_count
+        return data
+
     def action_submit(self):
         res = super().action_submit()
         for r in self:

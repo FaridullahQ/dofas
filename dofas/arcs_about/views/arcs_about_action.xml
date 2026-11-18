@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_arcs_about_guide" model="ir.actions.client">
+        <field name="name">User Guide</field>
+        <field name="tag">arcs_about.user_guide</field>
+    </record>
+</odoo>

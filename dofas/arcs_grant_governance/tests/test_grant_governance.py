@@ -362,3 +362,61 @@ class TestArcsGrantGovernance(TransactionCase):
         self.assertEqual(grant.compliance_unresolved_count, 0)
         closure.action_verify()
         self.assertEqual(closure.state, "verified")
+
+    # ------------------------------------------- single source for the document
+    def test_restricted_grant_does_not_ask_for_the_document_twice(self):
+        """The signed document is attached once, on the Agreement Version. A
+        restricted grant must approve with NO loose attachment on the grant,
+        for every restricted funding model - and its indicators must agree."""
+        for model in ("grant_based", "earmarked", "multi_donor", "donor_multi_project",
+                      "reimbursement", "revolving_fund"):
+            grant = self._grant(model)
+            self._budget_line(grant)
+            self.assertFalse(grant.agreement_attached, model)  # nothing activated yet
+            self._submit_grant(grant)
+            with self.assertRaises(UserError):
+                grant.action_approve()  # governance gate: no active Agreement Version yet
+
+            agr = self._agreement(grant)  # document attached to the agreement only
+            agr.action_activate()
+            self.assertEqual(grant._attachment_count(), 0, model)  # nothing on the grant itself
+            grant.invalidate_recordset(["agreement_attached"])
+            self.assertTrue(grant.agreement_attached, model)
+            self.assertIn(grant, self.env["arcs.grant"].search(
+                [("agreement_attached", "=", True), ("id", "=", grant.id)]), model)
+            grant.action_approve()  # must NOT demand a second attachment
+            self.assertEqual(grant.state, "approved", model)
+
+    def test_unrestricted_grant_still_requires_the_grant_level_attachment(self):
+        """Unrestricted grants have no Agreement Version, so the original
+        arcs_compliance gate (attachment on the grant) is unchanged for them."""
+        grant = self._grant("unrestricted")
+        self._budget_line(grant)
+        self._submit_grant(grant)
+        self.assertFalse(grant.agreement_attached)
+        with self.assertRaises(UserError):
+            grant.action_approve()
+        self._attachment("arcs.grant", grant.id)
+        grant.invalidate_recordset(["agreement_attached"])
+        self.assertTrue(grant.agreement_attached)
+        grant.action_approve()
+        self.assertEqual(grant.state, "approved")
+
+    def test_loose_grant_attachment_does_not_mark_restricted_grant_as_agreed(self):
+        """A stray file on a restricted grant is not a signed agreement: the
+        indicator and the 'Missing Signed Agreement' filter must say so."""
+        grant = self._grant("grant_based")
+        self._attachment("arcs.grant", grant.id)
+        grant.invalidate_recordset(["agreement_attached"])
+        self.assertFalse(grant.agreement_attached)
+        self.assertIn(grant, self.env["arcs.grant"].search(
+            [("agreement_attached", "=", False), ("id", "=", grant.id)]))
+
+    def test_donor_report_compliance_counts_the_agreement_document(self):
+        grant = self._grant("grant_based")
+        self._agreement(grant).action_activate()
+        report = self.env["arcs.donor.report"].create({
+            "grant_id": grant.id, "report_type": "financial"})
+        data = report.report_compliance()
+        self.assertTrue(data["agreement_attached"])
+        self.assertEqual(data["attachment_count"], 1)

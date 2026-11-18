@@ -13,6 +13,8 @@
                 <field name="code"/>
                 <field name="name"/>
                 <field name="grant_id" optional="hide"/>
+                <field name="date_start" optional="show"/>
+                <field name="date_end" optional="show"/>
                 <field name="manager_id" optional="show"/>
                 <field name="state" widget="badge"
                        decoration-info="state=='draft'" decoration-success="state=='active'"
@@ -60,15 +62,17 @@
                             <field name="grant_id" options="{'no_create': True}"
                                    help="Optional: pin this program to one donor grant. Once set, the Budget Line below is restricted to that grant's approved lines, and Projects placed under this Program will default to it too - leave empty only if this program intentionally spans several grants."/>
                             <field name="manager_id" help="The person accountable for this program and its projects."/>
+                            <field name="company_id" groups="base.group_multi_company"/>
                         </group>
-                        <group string="Company" groups="base.group_multi_company">
-                            <field name="company_id"/>
+                        <group string="Period">
+                            <field name="date_start"
+                                   help="First day of the program. Every project under this program must start on or after this date."/>
+                            <field name="date_end"
+                                   help="Last day of the program. Every project under this program must end on or before this date."/>
                         </group>
-                    </group>
-                    <group>
-                        <group string="Planned Cost" col="4">
+                        <group string="Planned Cost">
                             <field name="currency_id" invisible="1"/>
-                            <field name="budget_line_id" colspan="4"/>
+                            <field name="budget_line_id" colspan="2"/>
                             <field name="planned_cost"/>
                             <field name="committed_amount"/>
                             <field name="actual_amount"/>

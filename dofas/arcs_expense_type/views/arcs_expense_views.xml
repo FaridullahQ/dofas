@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcs_expense_tree_expense_type" model="ir.ui.view">
+        <field name="name">arcs.expense.tree.expense.type</field>
+        <field name="model">arcs.expense</field>
+        <field name="inherit_id" ref="arcs_expense.view_arcs_expense_tree"/>
+        <field name="arch" type="xml">
+            <field name="budget_line_id" position="after">
+                <field name="expense_type_id" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_arcs_expense_form_expense_type" model="ir.ui.view">
+        <field name="name">arcs.expense.form.expense.type</field>
+        <field name="model">arcs.expense</field>
+        <field name="inherit_id" ref="arcs_expense.view_arcs_expense_form"/>
+        <field name="arch" type="xml">
+            <field name="budget_line_id" position="after">
+                <field name="expense_type_id" options="{'no_create': True, 'no_open': True}"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_arcs_expense_search_expense_type" model="ir.ui.view">
+        <field name="name">arcs.expense.search.expense.type</field>
+        <field name="model">arcs.expense</field>
+        <field name="inherit_id" ref="arcs_expense.view_arcs_expense_search"/>
+        <field name="arch" type="xml">
+            <field name="budget_line_id" position="after">
+                <field name="expense_type_id"/>
+            </field>
+            <filter name="g_line" position="after">
+                <filter name="g_expense_type" string="Expense Type"
+                        context="{'group_by': 'expense_type_id'}"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

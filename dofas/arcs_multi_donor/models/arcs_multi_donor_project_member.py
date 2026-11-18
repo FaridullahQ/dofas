@@ -23,12 +23,30 @@ class ArcsMultiDonorProjectMember(models.Model):
         string="Share (%)", required=True, digits=(5, 2),
         help="This donor's agreed percentage share of shared costs on this project.")
 
+    display_name = fields.Char(compute="_compute_display_name", store=False)
+
     _sql_constraints = [
         ("project_grant_uniq", "unique(project_id, grant_id)",
          "This grant is already a member of this project."),
         ("allocation_pct_range", "CHECK(allocation_pct > 0 AND allocation_pct <= 100)",
          "The share must be greater than 0% and no more than 100%."),
     ]
+
+    @api.depends("grant_id.display_name", "donor_id.display_name", "allocation_pct")
+    def _compute_display_name(self):
+        for member in self:
+            if member.donor_id:
+                member.display_name = _(
+                    "%(donor)s - %(grant)s (%(pct)s%%)",
+                    donor=member.donor_id.display_name,
+                    grant=member.grant_id.display_name,
+                    pct=member.allocation_pct,
+                )
+            elif member.grant_id:
+                member.display_name = "%s (%s%%)" % (
+                    member.grant_id.display_name, member.allocation_pct)
+            else:
+                member.display_name = _("New Member")
 
     @api.constrains("grant_id", "project_id")
     def _check_grant_not_in_another_open_project(self):

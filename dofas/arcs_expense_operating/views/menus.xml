@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_arcs_operating_expenses" name="Operating Expenses"
+              parent="arcs_budget.menu_arcs_budget_root" action="action_arcs_operating_expense"
+              sequence="45"/>
+</odoo>

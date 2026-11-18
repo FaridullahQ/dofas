@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="arcs_about.UserGuide" owl="1">
+        <div class="o_arcs_guide" tabindex="0" t-on-keydown="onKeydown">
+
+            <div class="o_arcs_guide_topbar">
+                <div class="o_arcs_guide_progress">
+                    <span class="o_arcs_guide_count"><t t-esc="state.index + 1"/> / <t t-esc="slides.length"/></span>
+                    <span class="o_arcs_guide_title"><t t-esc="currentSlide.title"/></span>
+                </div>
+                <div class="o_arcs_guide_dots">
+                    <span t-foreach="slides" t-as="s" t-key="s.id"
+                          t-attf-class="o_arcs_dot {{ s_index === state.index ? 'o_active' : '' }}"
+                          t-on-click="() => this.goTo(s_index)"
+                          t-att-title="s.title" role="button"/>
+                </div>
+            </div>
+
+            <div class="o_arcs_guide_body">
+                <t t-if="currentSlide.id === 'welcome'" t-call="arcs_about.SlideWelcome"/>
+                <t t-if="currentSlide.id === 'flow'" t-call="arcs_about.SlideFlow"/>
+                <t t-if="currentSlide.id === 'roles'" t-call="arcs_about.SlideRoles"/>
+                <t t-if="currentSlide.id === 'core_terms'" t-call="arcs_about.SlideCoreTerms"/>
+                <t t-if="currentSlide.id === 'four_form'" t-call="arcs_about.SlideFourForm"/>
+                <t t-if="currentSlide.id === 'acquisition_terms'" t-call="arcs_about.SlideAcquisitionTerms"/>
+                <t t-if="currentSlide.id === 'cash_terms'" t-call="arcs_about.SlideCashTerms"/>
+                <t t-if="currentSlide.id === 'structure_terms'" t-call="arcs_about.SlideStructureTerms"/>
+                <t t-if="currentSlide.id === 'donor_terms'" t-call="arcs_about.SlideDonorTerms"/>
+                <t t-if="currentSlide.id === 'governance_terms'" t-call="arcs_about.SlideGovernanceTerms"/>
+            </div>
+
+            <div class="o_arcs_guide_navbar">
+                <button class="btn btn-secondary o_arcs_nav_btn" t-att-disabled="isFirst" t-on-click="() => this.prev()">
+                    <i class="fa fa-chevron-left me-1"/>Previous
+                </button>
+                <span class="text-muted o_arcs_guide_hint">Use the arrow keys, the dots above, or the buttons here</span>
+                <button class="btn btn-primary o_arcs_nav_btn" t-att-disabled="isLast" t-on-click="() => this.next()">
+                    Next<i class="fa fa-chevron-right ms-1"/>
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 1: WELCOME ===================== -->
+    <t t-name="arcs_about.SlideWelcome" owl="1">
+        <div class="o_arcs_slide o_arcs_slide_welcome">
+            <div class="text-center mb-3">
+                <img t-if="state.company.company_id" class="o_arcs_guide_logo"
+                     t-attf-src="/web/image/res.company/{{state.company.company_id}}/logo" alt="Company logo"/>
+                <h1 class="mt-2 mb-0"><t t-esc="state.company.company_name"/></h1>
+                <p class="text-muted mb-0">DoFAS &#8212; Donor Funding &amp; Accounting Suite, version
+                    <t t-esc="state.company.suite_version"/>
+                </p>
+            </div>
+            <div class="alert alert-light border">
+                A donor, grant, fund and budget management system for headquarters and zones/provinces
+                &#8212; tracking every amount from a donor agreement through to the final report, so
+                nothing leaves the system without a request and an approval.
+            </div>
+            <div class="row o_arcs_guide_contact">
+                <div class="col-md-6 mb-2"><i class="fa fa-envelope-o me-2"/><t t-esc="state.company.company_email"/></div>
+                <div class="col-md-6 mb-2"><i class="fa fa-phone me-2"/><t t-esc="state.company.company_phone"/></div>
+                <div class="col-md-6 mb-2"><i class="fa fa-globe me-2"/><t t-esc="state.company.company_website"/></div>
+                <div class="col-md-6 mb-2"><i class="fa fa-map-marker me-2"/><t t-esc="state.company.company_address"/></div>
+            </div>
+            <p class="text-muted mt-3 mb-0">
+                <i>This guide is a set of slides, not one long page &#8212; move forward and backward with
+                Next/Previous below, the dots above, or your keyboard's Left/Right arrow keys.</i>
+            </p>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 2: HOW THE SYSTEM WORKS ===================== -->
+    <t t-name="arcs_about.SlideFlow" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">How The System Works (Overall Flow)</h2>
+            <ol class="o_arcs_steplist">
+                <li><b>Grant (the MoU)</b> &#8212; open the donor award; it is the source of all funds.</li>
+                <li><b>Budget</b> &#8212; register the approved amounts by category.</li>
+                <li><b>Program / Project / Activity</b> &#8212; build the organisational structure spending will roll up to.</li>
+                <li><b>Fund receipts</b> &#8212; record the money actually received.</li>
+                <li><b>Acquisition (Four-Form)</b> &#8212; reserve budget on a line before spending.</li>
+                <li><b>Expense (voucher)</b> &#8212; post the actual payment; reserved money becomes real cost.</li>
+                <li><b>Advance</b> &#8212; send cash to a zone or staff member, who becomes a debtor.</li>
+                <li><b>Liquidation</b> &#8212; report and clear the advance with justified expenses.</li>
+                <li><b>Settlement</b> &#8212; return unused cash or reimburse an overspend to close the advance.</li>
+                <li><b>Donor report</b> &#8212; generate and send the budget-vs-actual report.</li>
+                <li><b>Close</b> &#8212; finish liquidations and close the grant.</li>
+            </ol>
+            <p class="text-muted mt-2 mb-0"><i>Golden rule: reserve &#8594; spend &#8594; report back &#8594; report to donor.</i></p>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 3: ROLES ===================== -->
+    <t t-name="arcs_about.SlideRoles" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Roles In DoFAS</h2>
+            <dl class="o_arcs_glossary">
+                <dt>Donor Officer</dt><dd>Creates and maintains Donors and Grants, and submits grants for review.</dd>
+                <dt>Finance Officer</dt><dd>Prepares day-to-day financial records &#8212; Expenses, Fund Receipts, Advances &#8212; before a Finance Manager signs off.</dd>
+                <dt>Finance Manager</dt><dd>The central financial approver: approves budgets, commits and posts expenses, issues and settles advances, approves liquidations and budget transfers.</dd>
+                <dt>Program Officer</dt><dd>Owns the Program/Project structure &#8212; creates Programs, and typically the Projects under them.</dd>
+                <dt>Project Manager</dt><dd>Creates and drives Projects and Activities through their own approval steps; can also raise Acquisition Requests.</dd>
+                <dt>Department Manager</dt><dd>Can also create and approve Activities run out of their own department.</dd>
+                <dt>Compliance Officer</dt><dd>Manages compliance checklists and donor-agreement verification on restricted grants.</dd>
+                <dt>Procurement Officer</dt><dd>Handles the vendor-facing side of procurement tied to acquisitions.</dd>
+                <dt>Executive Director</dt><dd>Gives the final sign-off on a committed Acquisition Request.</dd>
+                <dt>System Administrator</dt><dd>Configures ARCS Settings (accounts, journals, analytic plans, ceilings) and has full access everywhere.</dd>
+            </dl>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 4: CORE FINANCIAL TERMS ===================== -->
+    <t t-name="arcs_about.SlideCoreTerms" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Core Financial Terms</h2>
+            <dl class="o_arcs_glossary">
+                <dt>MoU</dt><dd>Memorandum of Understanding &#8212; the signed donor agreement that starts a grant.</dd>
+                <dt>Grant</dt><dd>A donor-funded award tracked end to end; the source of budget.</dd>
+                <dt>Approved Amount</dt><dd>The total value of a grant as agreed with the donor.</dd>
+                <dt>Analytic Account</dt><dd>The behind-the-scenes tracking account that follows a grant's money through every journal entry.</dd>
+                <dt>Budget</dt><dd>A versioned spending plan for a grant &#8212; only one version is Approved (active) at a time.</dd>
+                <dt>Budget Line</dt><dd>A planned amount for one category within a budget, tagged to real GL accounts.</dd>
+                <dt>Commitment (Reserve)</dt><dd>Money locked against a budget line before it is spent.</dd>
+                <dt>Actual</dt><dd>Real postings already in the General Ledger against a line.</dd>
+                <dt>Available</dt><dd>Net Planned minus Committed minus Actual &#8212; what is still free to spend.</dd>
+                <dt>Net Planned</dt><dd>Planned amount plus any Transferred In, minus any Transferred Out.</dd>
+                <dt>Utilization</dt><dd>Committed plus Actual, as a percentage of the budget.</dd>
+                <dt>Internal Budget Transfer</dt><dd>Moves planned budget from one line to another within the same grant/version, subject to Finance Manager approval.</dd>
+            </dl>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 5: ACQUISITION (FOUR-FORM) ===================== -->
+    <t t-name="arcs_about.SlideFourForm" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Acquisition (Four-Form) &#8212; Step By Step</h2>
+            <ol class="o_arcs_steplist">
+                <li><b>Drafted</b> &#8212; a Program Officer or Project Manager creates the acquisition: title, budget line
+                    (only lines on an <i>Approved</i> budget version are selectable), Program/Project/Activity, estimated
+                    cost, items, and any supporting documents.</li>
+                <li><b>Submitted</b> &#8212; sent for review.</li>
+                <li><b>Confirm Real Price</b> &#8212; before committing, Finance opens the quotation wizard: quotes each
+                    item against a real vendor price, names the vendor, enters the quotation reference, and attaches the
+                    quotation document. This confirmed amount &#8212; not the original estimate &#8212; is what gets
+                    reserved and, later, posted.</li>
+                <li><b>Committed</b> &#8212; Finance reserves the confirmed amount, checking the Budget Line and, if
+                    enabled, the Activity/Project/Program ceiling too. If either is short, the acquisition moves to
+                    <b>Insufficient Funds</b> instead, with recovery options: choose a different budget line or
+                    activity, split the reserve, request an internal budget transfer, or request supplementary donor
+                    funding.</li>
+                <li><b>Approved</b> &#8212; the Executive Director signs off on the committed request.</li>
+                <li><b>Expense created</b> &#8212; the approved acquisition spawns an expense that adopts the existing
+                    reserve (never reserves twice) and carries the vendor through.</li>
+            </ol>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 6: ACQUISITION & BUDGET CONTROL TERMS ===================== -->
+    <t t-name="arcs_about.SlideAcquisitionTerms" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Acquisition &amp; Budget Control Terms</h2>
+            <dl class="o_arcs_glossary">
+                <dt>Acquisition (Four-Form)</dt><dd>The four-step request that reserves budget before an expense is made, confirmed against a real quotation before commitment.</dd>
+                <dt>Quotation / Confirm Real Price</dt><dd>The step where an estimated cost is replaced with a vendor's actual quoted price before money is reserved.</dd>
+                <dt>Commit &amp; Reserve</dt><dd>The act of locking the confirmed amount against a budget line (and, if enabled, its Activity/Project/Program).</dd>
+                <dt>Insufficient Funds</dt><dd>The state an acquisition moves to when the budget line or the Program/Project/Activity ceiling can't cover the confirmed amount.</dd>
+                <dt>Enforce Program/Project/Activity Ceilings</dt><dd>A setting that makes Commit &amp; Reserve also check an Activity's (and its Project's and Program's) own Planned Cost &#8212; off by default.</dd>
+                <dt>Donor Supplementary Funding</dt><dd>A tracked request asking a grant's donor for additional funds; Finance still has to action the actual budget increase once the donor approves.</dd>
+                <dt>Budget Reserve</dt><dd>Another name for a Commitment, as seen on the acquisition's own Budget Reserves tab.</dd>
+            </dl>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 7: CASH & SPENDING TERMS ===================== -->
+    <t t-name="arcs_about.SlideCashTerms" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Cash &amp; Spending Terms</h2>
+            <dl class="o_arcs_glossary">
+                <dt>Expense (Voucher)</dt><dd>The posted transaction that records actual spending against a budget line.</dd>
+                <dt>Advance</dt><dd>Cash sent to a zone or staff member (the Holder) ahead of spending; the holder owes it until it is reported.</dd>
+                <dt>Holder</dt><dd>The employee or zone an advance was issued to, and who is responsible for reporting it.</dd>
+                <dt>Lock (Advance)</dt><dd>The accrual step that formally debits the holder before cash physically moves.</dd>
+                <dt>Liquidation</dt><dd>Reporting and clearing part or all of an advance with justified, posted expenses.</dd>
+                <dt>Settlement</dt><dd>Returning unused cash, or reimbursing an overspend, to bring an advance's outstanding balance to zero and close it.</dd>
+                <dt>Outstanding Amount</dt><dd>How much of an advance is still neither justified by a liquidation nor settled.</dd>
+                <dt>Reported / Returned / Reimbursed Amount</dt><dd>The three running totals on an advance: spent-and-justified, cash handed back, and cash paid back to the holder for overspending.</dd>
+                <dt>Disbursement</dt><dd>The actual payment of an advance's cash to its holder, through a chosen bank or cash journal.</dd>
+            </dl>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 8: ORGANISATIONAL STRUCTURE ===================== -->
+    <t t-name="arcs_about.SlideStructureTerms" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Organisational Structure</h2>
+            <dl class="o_arcs_glossary">
+                <dt>Program</dt><dd>The top level of the spending hierarchy; its Planned Cost is usually sourced from one Budget Line.</dd>
+                <dt>Project</dt><dd>Sits under a Program; its Planned Cost is capped by how much its Program still has spare.</dd>
+                <dt>Activity</dt><dd>Sits under a Project; the level real expenditure is usually tagged to. The only one of the three with a full Submit/Approve/Implement/Close lifecycle.</dd>
+                <dt>Planned Cost</dt><dd>The ceiling set at each level of Program/Project/Activity &#8212; never more than its own parent has left.</dd>
+                <dt>Component</dt><dd>An optional sub-grouping within a Project, used to organise its Activities further.</dd>
+                <dt>Region / Province</dt><dd>A field office; an organisational dimension used to track spending. Regions contain Provinces.</dd>
+                <dt>Zone</dt><dd>The general term DoFAS uses for a Region or Province as a single dimension.</dd>
+                <dt>Department</dt><dd>A functional unit dimension within the organisation, tied to a Zone.</dd>
+                <dt>Employee Code</dt><dd>A unique staff identifier, shown wherever an employee is tagged as a holder or requester.</dd>
+            </dl>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 9: DONOR & FUNDING TERMS ===================== -->
+    <t t-name="arcs_about.SlideDonorTerms" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Donor &amp; Funding Terms</h2>
+            <dl class="o_arcs_glossary">
+                <dt>Donor</dt><dd>The organisation providing grant funding &#8212; bilateral, multilateral, or other.</dd>
+                <dt>Fund Receipt</dt><dd>Money actually received from a donor, in full or as one tranche/installment.</dd>
+                <dt>Program Allocation</dt><dd>The Program/Project/Activity spending plan shown on a Fund Receipt, for transparency and donor reporting.</dd>
+                <dt>Thank-You Letter</dt><dd>The donor-facing acknowledgement document printed or emailed after a Fund Receipt is posted.</dd>
+                <dt>Donor Report</dt><dd>The budget-vs-actual report produced for, and sent to, the donor.</dd>
+                <dt>Funding Model</dt><dd>How a grant's money is structured and drawn down &#8212; see the models below.</dd>
+                <dt>Reporting Frequency</dt><dd>How often a donor expects reports &#8212; a default, not a hard lock.</dd>
+                <dt>Installment / Tranche</dt><dd>One partial payment of a grant, rather than its full amount at once.</dd>
+            </dl>
+            <p class="mt-2 mb-1"><b>The six funding models:</b></p>
+            <p class="text-muted mb-0">
+                Grant Based (standard, project-specific) &#183; Revolving Fund (tranche-and-replenish cycle) &#183;
+                Reimbursement (spend first, claim later) &#183; Multi-Donor Project (several donors share one project's
+                costs) &#183; Earmarked (hard activity-level ceiling) &#183; Donor Multi-Project (one donor funds several
+                projects under one grant).
+            </p>
+        </div>
+    </t>
+
+    <!-- ===================== SLIDE 10: GOVERNANCE, COMPLIANCE & CLOSURE ===================== -->
+    <t t-name="arcs_about.SlideGovernanceTerms" owl="1">
+        <div class="o_arcs_slide">
+            <h2 class="o_arcs_slide_h">Governance, Compliance &amp; Closure</h2>
+            <dl class="o_arcs_glossary">
+                <dt>Restricted Grant</dt><dd>A grant whose funding model requires the stricter governance layer below &#8212; every model except Unrestricted Donation.</dd>
+                <dt>Grant Governance</dt><dd>The cross-cutting layer covering agreement versioning, release schedules, compliance checks and donor feedback for restricted grants.</dd>
+                <dt>Agreement Versioning</dt><dd>Tracking amendments to a grant's signed agreement over its life.</dd>
+                <dt>Release Schedule</dt><dd>The planned timetable of when donor funds are expected to be released.</dd>
+                <dt>Compliance Checklist</dt><dd>A set of required checks and attachments that must be satisfied before certain grant actions proceed.</dd>
+                <dt>Donor Feedback</dt><dd>Recorded donor comments on a grant, which can gate its closure until addressed.</dd>
+                <dt>Closure</dt><dd>The end-of-project step that finishes liquidations, computes any funds to return, and closes the grant.</dd>
+                <dt>Return of Funds</dt><dd>Unspent donor money handed back at closure.</dd>
+            </dl>
+        </div>
+    </t>
+
+</templates>

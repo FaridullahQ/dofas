@@ -15,6 +15,8 @@ class ArcsProgram(models.Model):
     name = fields.Char(required=True, help="Program name, e.g. Health Program.")
     code = fields.Char(required=True, copy=False, index=True)
     manager_id = fields.Many2one("res.users", string="Program Manager")
+    date_start = fields.Date(required=True)
+    date_end = fields.Date(required=True)
     description = fields.Text()
     company_id = fields.Many2one("res.company", default=lambda s: s.env.company)
     currency_id = fields.Many2one(related="company_id.currency_id", string="Currency")
@@ -33,7 +35,7 @@ class ArcsProgram(models.Model):
              "funded by different grants.")
     budget_line_id = fields.Many2one(
         "arcs.budget.line", string="Budget Line",
-        domain="[('budget_state', '=', 'approved')]",
+        domain="[('budget_state', '=', 'approved')] + ([('grant_id', '=', grant_id)] if grant_id else [])",
         help="Optional source budget line for this program's Planned Cost ceiling. "
              "Selecting one suggests Planned Cost from whatever the line still has "
              "left after every OTHER program already planning against it (converted "
@@ -138,6 +140,12 @@ class ArcsProgram(models.Model):
         others_planned = sum(
             self._to_company_currency(o.planned_cost, o.currency_id) for o in others)
         return available - others_planned
+
+    @api.constrains("date_start", "date_end")
+    def _check_dates(self):
+        for p in self:
+            if p.date_start and p.date_end and p.date_start > p.date_end:
+                raise ValidationError(_("Program start date cannot be later than its end date."))
 
     @api.constrains("code")
     def _check_code_format(self):

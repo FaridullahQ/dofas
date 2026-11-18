@@ -13,6 +13,7 @@ class ArcsGrantAgreement(models.Model):
     _description = "Grant Agreement Version"
     _inherit = ["mail.thread"]
     _order = "grant_id, version desc"
+    _rec_name = "reference"
 
     grant_id = fields.Many2one("arcs.grant", required=True, ondelete="cascade", index=True)
     company_id = fields.Many2one(related="grant_id.company_id", store=True)

@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_arcs_expense_type_read,arcs.expense.type read,model_arcs_expense_type,base.group_user,1,0,0,0
+access_arcs_expense_type_mgr,arcs.expense.type finance manager,model_arcs_expense_type,arcs_base.group_finance_manager,1,1,1,0
+access_arcs_expense_type_admin,arcs.expense.type admin,model_arcs_expense_type,arcs_base.group_system_admin,1,1,1,1
