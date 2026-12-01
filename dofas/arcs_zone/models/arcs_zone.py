@@ -28,9 +28,12 @@ class ArcsZone(models.Model):
     department_ids = fields.One2many("hr.department", "zone_id", string="Departments")
     department_count = fields.Integer(compute="_compute_department_count")
     manager_id = fields.Many2one("res.users", string="Region/Province Manager")
-    budget_holder_id = fields.Many2one(
-        "res.users", string="Budget Holder",
-        help="The budget holder who formally initiates acquisitions for this zone.")
+    budget_holder_ids = fields.Many2many(
+        "res.users", "arcs_zone_budget_holder_rel", "zone_id", "user_id",
+        string="Budget Holders",
+        help="The budget holders who formally initiate acquisitions for this zone. "
+             "Several people can share the role; any one of them can submit an "
+             "acquisition raised for this zone.")
     company_id = fields.Many2one("res.company", default=lambda s: s.env.company)
     note = fields.Text()
     active = fields.Boolean(default=True)
@@ -38,6 +41,15 @@ class ArcsZone(models.Model):
     _sql_constraints = [
         ("code_company_uniq", "unique(code, company_id)", "The zone code must be unique per company."),
     ]
+
+    def _pick_budget_holder(self, user=None):
+        """The budget holder to pre-fill on a request or expense for this zone:
+        ``user`` when he or she is one of the zone's budget holders, otherwise
+        the first one. Empty when the zone has none."""
+        self.ensure_one()
+        if user and user in self.budget_holder_ids:
+            return user
+        return self.budget_holder_ids[:1]
 
     def _compute_child_count(self):
         for z in self:

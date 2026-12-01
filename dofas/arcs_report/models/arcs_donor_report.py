@@ -29,6 +29,14 @@ class ArcsDonorReport(models.Model):
         [("draft", "Draft"), ("submitted", "Submitted"), ("reviewed", "Reviewed"),
          ("approved", "Approved")], default="draft", required=True, tracking=True, copy=False)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("name", _("New")) == _("New"):
+                vals["name"] = self.env["ir.sequence"].next_by_code(
+                    "arcs.donor.report") or _("New")
+        return super().create(vals_list)
+
     @api.depends("due_date", "state")
     def _compute_overdue(self):
         today = fields.Date.context_today(self)

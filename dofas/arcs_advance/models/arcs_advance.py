@@ -133,6 +133,11 @@ class ArcsAdvance(models.Model):
              "wizard - so what was printed and signed is what actually gets posted unless "
              "someone deliberately changes it there.",
     )
+    bank_withdrawal_date = fields.Date(
+        string="Bank Withdrawal Date", readonly=True, copy=False, tracking=True,
+        help="The date the cash was actually withdrawn from the bank for this advance. "
+             "Entered in the Disburse Advance wizard and logged in the chatter, so it can "
+             "be matched against the bank statement during reconciliation.")
     disbursement_account_id = fields.Many2one(
         related="disbursement_journal_id.default_account_id",
         string="Disbursement Account", readonly=True,
@@ -752,6 +757,51 @@ class ArcsAdvance(models.Model):
         if funding:
             parts.append(_("Funding: %s") % funding)
         return " | ".join(parts) if parts else False
+
+    def _voucher_show_context_line(self):
+        # Funding and purpose are printed through the details grid and the
+        # note box instead (see below), so the one-line summary is skipped.
+        return False
+
+    def _voucher_note(self):
+        self.ensure_one()
+        return self.note or False
+
+    def _voucher_extra_details(self):
+        """Details grid printed on the Advance Summary: the same information
+        as the advance form, in the same reading order. Empty values are
+        left out so the print stays compact."""
+        self.ensure_one()
+        cur = self.currency_id.name or ""
+
+        def money(value):
+            return "%.2f %s" % (value, cur)
+
+        type_label = dict(self._fields["advance_type"].selection).get(self.advance_type)
+        state_label = dict(self._fields["state"].selection).get(self.state)
+        pairs = [
+            (_("Advance Type"), type_label),
+            (_("Holder (Debtor)"), self.holder_user_id.name),
+            (_("Advance To (Partner)"), self.partner_id.name),
+            (_("Date"), self.date and str(self.date)),
+            (_("Reference"), self.reference),
+            (_("Grant"), self.grant_id.display_name),
+            (_("Budget Line"), self.budget_line_id.display_name),
+            (_("Project"), self.project_id.display_name),
+            (_("Activity"), self.activity_id.display_name),
+            (_("Amount Sent"), money(self.amount)),
+            (_("Bank/Cash Journal"), self.disbursement_journal_id.name),
+            (_("Disbursement Account"), self.disbursement_account_id.display_name),
+            (_("Bank Withdrawal Date"), self.bank_withdrawal_date and str(self.bank_withdrawal_date)),
+            (_("Status"), state_label),
+        ]
+        if self.state in ("issued", "closed"):
+            pairs += [
+                (_("Reported"), money(self.reported_amount)),
+                (_("Returned"), money(self.returned_amount)),
+                (_("Outstanding"), money(self.outstanding_amount)),
+            ]
+        return [(label, value) for label, value in pairs if value]
 
     def _voucher_lines(self):
         """Once actually disbursed (move_id posted), fall back to the real

@@ -41,6 +41,22 @@ class ArcsVoucherMixin(models.AbstractModel):
         """Short free-text line under the header, e.g. project/activity."""
         return False
 
+    def _voucher_show_context_line(self):
+        """Return False when a model prints the same information through the
+        details grid / note box instead, so it is not shown twice."""
+        return True
+
+    def _voucher_extra_details(self):
+        """Optional list of (label, value) pairs printed as a details grid
+        under the header. Default: none, so every existing voucher prints
+        exactly as before."""
+        return []
+
+    def _voucher_note(self):
+        """Optional free-text note printed in its own box below the lines
+        table. Default: none."""
+        return False
+
     def _voucher_currency(self):
         self.ensure_one()
         currency = getattr(self, "currency_id", False)

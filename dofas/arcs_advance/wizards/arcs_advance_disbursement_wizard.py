@@ -32,6 +32,7 @@ class ArcsAdvanceDisbursementWizard(models.TransientModel):
     employee_id = fields.Many2one(related="advance_id.employee_id", readonly=True)
     zone_id = fields.Many2one(related="advance_id.zone_id", readonly=True)
     partner_id = fields.Many2one(related="advance_id.partner_id", readonly=True)
+    employee_code = fields.Char(related="advance_id.employee_code", readonly=True)
     amount = fields.Monetary(related="advance_id.amount", readonly=True)
     journal_id = fields.Many2one(
         "account.journal", string="Bank/Cash Journal", required=True,
@@ -39,6 +40,11 @@ class ArcsAdvanceDisbursementWizard(models.TransientModel):
         help="The journal the cash actually moves through - its own default account "
              "is used for the cash leg, so this entry reconciles against that "
              "journal's bank statement.")
+    bank_withdrawal_date = fields.Date(
+        string="Bank Withdrawal Date", required=True, default=fields.Date.context_today,
+        help="The date the cash was actually withdrawn from the bank. Recorded on the "
+             "advance and logged in its chatter to help match the bank statement "
+             "during reconciliation.")
     reference = fields.Char(
         string="Voucher / Reference",
         help="The cash disbursement voucher number, or the holder's signed "
@@ -76,14 +82,21 @@ class ArcsAdvanceDisbursementWizard(models.TransientModel):
                 "Attach the disbursement voucher or the holder's signed acknowledgement "
                 "before confirming this disbursement."))
 
+        if self.bank_withdrawal_date > fields.Date.context_today(self):
+            raise UserError(_("The Bank Withdrawal Date cannot be in the future."))
+
+        advance.bank_withdrawal_date = self.bank_withdrawal_date
         advance.action_issue(journal_id=self.journal_id.id)
 
         advance.message_post(
             body=_(
-                "Advance disbursed: %(amount).2f %(cur)s via %(journal)s (%(ref)s)."
+                "Advance disbursed: %(amount).2f %(cur)s to %(who)s via %(journal)s "
+                "(%(ref)s). Money withdrawn from the bank on %(wdate)s."
             ) % {
                 "amount": self.amount, "cur": self.currency_id.name or "",
+                "who": self.partner_id.name or "",
                 "journal": self.journal_id.name, "ref": self.reference or advance.name,
+                "wdate": self.bank_withdrawal_date,
             },
             attachment_ids=self.attachment_ids.ids,
         )

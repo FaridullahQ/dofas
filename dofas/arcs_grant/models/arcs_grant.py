@@ -21,11 +21,17 @@ class ArcsGrant(models.Model):
 
     name = fields.Char(string="Title", required=True, tracking=True,
                        help="Descriptive title of the grant.")
-    grant_number = fields.Char(string="Grant Number", required=True, copy=False,
-                               index=True, tracking=True,
-                               help="Unique grant reference assigned by the donor. Example: UNDP-2026-001")
+    grant_number = fields.Char(string="Grant Number", copy=False,
+                               index=True, tracking=True, readonly=True,
+                               help="Generated automatically when the grant is first saved: "
+                                    "GRNT-<donor code>-<agreement number>-<running number>. "
+                                    "Example: GRNT-UNDP-AG-2026-014-001. It never changes afterwards.")
     agreement_number = fields.Char(string="Agreement Number", copy=False,
-                                   help="Reference of the signed agreement.")
+                                   help="Reference of the signed agreement. Required when the grant is "
+                                        "created because it is part of the Grant Number.")
+    additional_notes = fields.Text(
+        string="Additional Notes", copy=False,
+        help="Free internal notes about this grant. Locked once the grant is closed or cancelled.")
     donor_id = fields.Many2one("arcs.donor", string="Donor", required=True, tracking=True,
                                domain="[('active','=',True)]")
     funding_model = fields.Selection(
@@ -102,10 +108,37 @@ class ArcsGrant(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("grant_number"):
+                vals["grant_number"] = self._next_grant_number(
+                    self.env["arcs.donor"].browse(vals.get("donor_id")),
+                    vals.get("agreement_number"))
         grants = super().create(vals_list)
         for g in grants:
             g._ensure_analytic_account()
         return grants
+
+    @api.model
+    def _next_grant_number(self, donor, agreement_number):
+        """GRNT-<donor code>-<agreement number>-<running number>. The running
+        number counts ALL grants of the donor (001, 002, 003...), so it keeps
+        growing even though every grant has its own agreement number."""
+        agreement = (agreement_number or "").strip()
+        if not donor or not agreement:
+            raise UserError(_("Enter the Donor and the Agreement Number: the Grant Number is built from them."))
+        code = "arcs.grant.number.donor.%s" % donor.id
+        Seq = self.env["ir.sequence"].sudo()
+        seq = Seq.search([("code", "=", code)], limit=1) or Seq.create({
+            "name": "Grant Number running no. %s" % donor.code, "code": code,
+            "prefix": "", "padding": 3, "company_id": False})
+        taken = {
+            g.grant_number.rsplit("-", 1)[-1]
+            for g in self.sudo().with_context(active_test=False).search(
+                [("donor_id", "=", donor.id), ("grant_number", "=like", "GRNT-%")])}
+        running = seq.next_by_id()
+        while running in taken:  # numbers already used by earlier grants of this donor
+            running = seq.next_by_id()
+        return "GRNT-%s-%s-%s" % (donor.code, agreement, running)
 
     def _ensure_analytic_account(self):
         self.ensure_one()

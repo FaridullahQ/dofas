@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Revolving Fund",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.0.1",
     "summary": "Revolving Fund cycle engine: commitment -> transfer -> utilization -> "
                "report -> replenishment -> repeat, for grants on the Revolving "
                "Fund funding model.",

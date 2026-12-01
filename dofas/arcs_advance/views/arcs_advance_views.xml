@@ -125,8 +125,8 @@
                         </h1>
                     </div>
 
-                    <!-- Main Fields -->
-                    <group>
+                    <!-- Main Fields: three columns -->
+                    <group col="3">
                         <!-- Left: Recipient -->
                         <group string="Recipient &amp; Holder"
                                help="Identifies who receives the advance and who is financially accountable.">
@@ -189,15 +189,16 @@
                                    help="Total cash amount handed to the holder. Must be greater than zero to issue the advance."
                                    readonly="state != 'draft'"/>
                         </group>
-                    </group>
 
-                    <!-- Intended Disbursement -->
-                    <group string="Disbursement"
-                           help="Which bank/cash account this advance is intended to be paid out from - shown on the printed Advance Summary and pre-selected (but still changeable) when you Issue Advance.">
-                        <field name="disbursement_journal_id"
-                               placeholder="Select the bank/cash journal…"
-                               readonly="state not in ('draft', 'locked')"/>
-                        <field name="disbursement_account_id" readonly="1"/>
+                        <!-- Right: Intended Disbursement -->
+                        <group string="Disbursement"
+                               help="Which bank/cash account this advance is intended to be paid out from - shown on the printed Advance Summary and pre-selected (but still changeable) when you Issue Advance.">
+                            <field name="disbursement_journal_id"
+                                   placeholder="Select the bank/cash journal…"
+                                   readonly="state not in ('draft', 'locked')"/>
+                            <field name="disbursement_account_id" readonly="1"/>
+                            <field name="bank_withdrawal_date" invisible="not bank_withdrawal_date"/>
+                        </group>
                     </group>
 
                     <!-- Tracking Summary -->

@@ -5,8 +5,10 @@
         <field name="model">arcs.expense</field>
         <field name="inherit_id" ref="arcs_expense.view_arcs_expense_form"/>
         <field name="arch" type="xml">
-            <field name="budget_line_id" position="before">
-                <field name="request_id" readonly="0"/>
+            <field name="grant_id" position="before">
+                <field name="request_id" options="{'no_create': True}"
+                       readonly="state != 'draft'"
+                       placeholder="Pick an approved acquisition to fill the form"/>
             </field>
         </field>
     </record>

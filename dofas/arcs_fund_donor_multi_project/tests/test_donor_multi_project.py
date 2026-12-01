@@ -177,7 +177,7 @@ class TestArcsDonorMultiProject(TransactionCase):
         grant = self._grant(funding_model="grant_based")  # Program-level check is model-agnostic
         self._budget_line(grant)
         self._activate_grant(grant)
-        program = self.env["arcs.program"].create({
+        program = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Shared Program", "code": "PROG-DMP-1", "planned_cost": 1000.0})
         self.env["arcs.project"].create({
             "name": "P1", "code": "PROG-DMP-P1", "grant_id": grant.id, "program_id": program.id,

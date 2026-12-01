@@ -23,7 +23,7 @@ class ArcsDemoAcquisitions(models.AbstractModel):
             "name": False, "requested_by": amina.id, "department_id": dept.id,
             "zone_id": dept.zone_id.id, "region_id": dept.zone_id.parent_id.id,
             "department_manager_id": dept.manager_id.id,
-            "budget_holder_id": dept.zone_id.budget_holder_id.id,
+            "budget_holder_id": dept.zone_id.budget_holder_ids[:1].id,
             "budget_line_id": budget_line.id, "date_request": st["today"] - timedelta(days=10),
             "line_ids": [(0, 0, {"name": n, "quantity": q, "unit_estimate": p}) for n, q, p in items],
             "note": "Demo acquisition: %s" % key,

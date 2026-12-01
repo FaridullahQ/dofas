@@ -271,3 +271,65 @@ class TestArcsSpendRequestEmployeeAdvance(TransactionCase):
 
         self.assertEqual(request.advance_id.reimbursed_amount, 250.0)
         self.assertEqual(request.advance_id.state, "closed")
+
+    # --- advance form: optional Acquisition, bank withdrawal date -----------
+    def test_advance_form_fills_from_picked_acquisition(self):
+        from odoo.tests import Form
+        request = self._approved_request(1500.0)
+        form = Form(self.env["arcs.advance"])
+        form.spend_request_id = request
+        self.assertEqual(form.advance_type, "employee")
+        self.assertEqual(form.employee_id, self.employee)
+        self.assertEqual(form.grant_id, self.grant)
+        self.assertEqual(form.budget_line_id, self.line)
+        self.assertEqual(form.amount, 1500.0)
+        self.assertEqual(form.reference, request.name)
+        advance = form.save()
+        # The acquisition's own forward link is kept in step.
+        self.assertEqual(request.advance_id, advance)
+
+    def test_advance_without_acquisition_still_works(self):
+        advance = self.env["arcs.advance"].create({
+            "advance_type": "employee", "employee_id": self.employee.id, "amount": 100.0})
+        self.assertFalse(advance.spend_request_id)
+
+    def test_one_advance_per_acquisition(self):
+        from odoo.exceptions import ValidationError
+        request = self._approved_request(800.0)
+        self.env["arcs.advance"].create({
+            "advance_type": "employee", "employee_id": self.employee.id,
+            "amount": 800.0, "spend_request_id": request.id})
+        with self.assertRaises(ValidationError):
+            self.env["arcs.advance"].create({
+                "advance_type": "employee", "employee_id": self.employee.id,
+                "amount": 10.0, "spend_request_id": request.id})
+
+    def test_disbursement_records_withdrawal_date_in_chatter(self):
+        from datetime import timedelta
+        from odoo import fields
+        request = self._approved_request(1000.0)
+        request.action_disburse_advance()
+        advance = request.advance_id
+        advance.action_lock()
+        wizard = self.env["arcs.advance.disbursement.wizard"].with_context(
+            default_advance_id=advance.id).create({})
+        self.assertEqual(wizard.employee_code, self.employee.employee_code)
+        wizard.journal_id = self.cash_journal.id
+        wizard.attachment_ids = [(6, 0, self.attachment.ids)]
+        wizard.bank_withdrawal_date = fields.Date.context_today(wizard) + timedelta(days=2)
+        with self.assertRaises(UserError):
+            wizard.action_confirm()  # future date
+        past = fields.Date.context_today(wizard) - timedelta(days=1)
+        wizard.bank_withdrawal_date = past
+        wizard.action_confirm()
+        self.assertEqual(advance.bank_withdrawal_date, past)
+        self.assertTrue(any(str(past) in (m.body or "") for m in advance.message_ids))
+
+    def test_summary_print_includes_acquisition_and_note(self):
+        request = self._approved_request(900.0)
+        request.action_disburse_advance()
+        advance = request.advance_id
+        advance.note = "Purchase of cold-chain boxes"
+        details = dict(advance._voucher_extra_details())
+        self.assertEqual(details["Acquisition"], request.name)
+        self.assertEqual(advance._voucher_note(), "Purchase of cold-chain boxes")

@@ -218,8 +218,9 @@ class ArcsSpendRequest(models.Model):
         if province:
             self.zone_id = province
             self.region_id = province.parent_id
-            if province.budget_holder_id:
-                self.budget_holder_id = province.budget_holder_id
+            holder = province._pick_budget_holder(self.env.user)
+            if holder:
+                self.budget_holder_id = holder
         if department.manager_id:
             self.department_manager_id = department.manager_id
 
@@ -236,8 +237,9 @@ class ArcsSpendRequest(models.Model):
     @api.onchange("zone_id")
     def _onchange_zone(self):
         if self.zone_id:
-            if self.zone_id.budget_holder_id:
-                self.budget_holder_id = self.zone_id.budget_holder_id
+            holder = self.zone_id._pick_budget_holder(self.env.user)
+            if holder:
+                self.budget_holder_id = holder
             if not self.region_id:
                 self.region_id = self.zone_id.parent_id
         if self.department_id and self.department_id.zone_id and self.zone_id and \
@@ -320,10 +322,12 @@ class ArcsSpendRequest(models.Model):
                 raise UserError(_("Only drafted requests can be submitted."))
             if not r.line_ids:
                 raise UserError(_("Add at least one item before submitting."))
-            if r.budget_holder_id and r.budget_holder_id != self.env.user and not finance_or_admin:
+            if r.budget_holder_id and not finance_or_admin and self.env.user not in (
+                    r.budget_holder_id | r.zone_id.budget_holder_ids):
                 raise UserError(_(
-                    "Only the assigned Budget Holder (%s) can submit this acquisition "
-                    "for finance review.") % r.budget_holder_id.name)
+                    "Only a Budget Holder of this unit (%s) can submit this acquisition "
+                    "for finance review.") % ", ".join(
+                        (r.budget_holder_id | r.zone_id.budget_holder_ids).mapped("name")))
 
             # Check for activity shortfall BEFORE submission
             if r.activity_id and r.activity_available_amount < r.estimated_amount:
@@ -366,10 +370,12 @@ class ArcsSpendRequest(models.Model):
                 raise UserError(_("Only drafted requests can be submitted."))
             if not r.line_ids:
                 raise UserError(_("Add at least one item before submitting."))
-            if r.budget_holder_id and r.budget_holder_id != self.env.user and not finance_or_admin:
+            if r.budget_holder_id and not finance_or_admin and self.env.user not in (
+                    r.budget_holder_id | r.zone_id.budget_holder_ids):
                 raise UserError(_(
-                    "Only the assigned Budget Holder (%s) can submit this acquisition "
-                    "for finance review.") % r.budget_holder_id.name)
+                    "Only a Budget Holder of this unit (%s) can submit this acquisition "
+                    "for finance review.") % ", ".join(
+                        (r.budget_holder_id | r.zone_id.budget_holder_ids).mapped("name")))
 
         result = self._transition("submitted", "submit")
         _logger.info(f"Transition completed, new state: {self.state}")

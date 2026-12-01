@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Donor",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.0.1",
     "summary": "Donor master data.",
     "category": "Accounting/ARCS Donor Management",
     "license": "LGPL-3",

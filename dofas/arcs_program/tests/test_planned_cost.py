@@ -16,7 +16,7 @@ class TestArcsPlannedCost(TransactionCase):
             "currency_id": cls.env.company.currency_id.id, "funding_model": "grant_based",
             "date_start": "2026-01-01", "date_end": "2026-12-31", "approved_amount": 5000.0})
 
-        cls.program = cls.env["arcs.program"].create({
+        cls.program = cls.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Health Program", "code": "HEALTH", "planned_cost": 3000.0})
         cls.project = cls.env["arcs.project"].create({
             "name": "Wash Unit", "code": "WASH-001", "grant_id": cls.grant.id,
@@ -41,7 +41,7 @@ class TestArcsPlannedCost(TransactionCase):
             program_id=activity.project_id.program_id.id)
 
     def test_planned_cost_fields_exist_and_default_zero(self):
-        program = self.env["arcs.program"].create({"name": "P2", "code": "P2"})
+        program = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "P2", "code": "P2"})
         self.assertEqual(program.planned_cost, 0.0)
         self.assertEqual(program.available_amount, 0.0)
 
@@ -99,11 +99,11 @@ class TestArcsPlannedCost(TransactionCase):
         budget.action_approve()
 
         with self.assertRaises(ValidationError):
-            self.env["arcs.program"].create({
+            self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
                 "name": "Over Program", "code": "OVER-P",
                 "budget_line_id": line.id, "planned_cost": 600.0})  # exceeds 500
 
-        program = self.env["arcs.program"].create({
+        program = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Fits Program", "code": "FITS-P",
             "budget_line_id": line.id, "planned_cost": 500.0})
         self.assertEqual(program.planned_cost, 500.0)
@@ -117,6 +117,8 @@ class TestArcsPlannedCost(TransactionCase):
         form = Form(self.env["arcs.program"])
         form.name = "Suggested Program"
         form.code = "SUGGEST-P"
+        form.date_start = "2000-01-01"
+        form.date_end = "2099-12-31"
         form.budget_line_id = line
         self.assertEqual(form.planned_cost, 750.0)
         program = form.save()
@@ -189,25 +191,25 @@ class TestArcsPlannedCost(TransactionCase):
             "budget_id": budget.id, "name": "Shared Line", "planned_amount": 20000.0})
         budget.action_approve()
 
-        program_a = self.env["arcs.program"].create({
+        program_a = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Program A", "code": "SHARE-A",
             "budget_line_id": line.id, "planned_cost": 10000.0})
         self.assertEqual(program_a.planned_cost, 10000.0)
 
         # Only 10,000 of the line's 20,000 remains for anyone else.
         with self.assertRaises(ValidationError):
-            self.env["arcs.program"].create({
+            self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
                 "name": "Program B", "code": "SHARE-B",
                 "budget_line_id": line.id, "planned_cost": 10000.01})
 
-        program_b = self.env["arcs.program"].create({
+        program_b = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Program B", "code": "SHARE-B",
             "budget_line_id": line.id, "planned_cost": 10000.0})
         self.assertEqual(program_b.planned_cost, 10000.0)
 
         # And now the line is fully claimed - a third program gets nothing.
         with self.assertRaises(ValidationError):
-            self.env["arcs.program"].create({
+            self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
                 "name": "Program C", "code": "SHARE-C",
                 "budget_line_id": line.id, "planned_cost": 0.01})
 
@@ -216,13 +218,15 @@ class TestArcsPlannedCost(TransactionCase):
         line = self.env["arcs.budget.line"].create({
             "budget_id": budget.id, "name": "Shared Line 2", "planned_amount": 20000.0})
         budget.action_approve()
-        self.env["arcs.program"].create({
+        self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Program A2", "code": "SHARE-A2",
             "budget_line_id": line.id, "planned_cost": 12000.0})
 
         form = Form(self.env["arcs.program"])
         form.name = "Program B2"
         form.code = "SHARE-B2"
+        form.date_start = "2000-01-01"
+        form.date_end = "2099-12-31"
         form.budget_line_id = line
         # Not the line's full 20,000 - only what's left after Program A2.
         self.assertEqual(form.planned_cost, 8000.0)
@@ -232,7 +236,7 @@ class TestArcsPlannedCost(TransactionCase):
         line = self.env["arcs.budget.line"].create({
             "budget_id": budget.id, "name": "Shared Line 3", "planned_amount": 5000.0})
         budget.action_approve()
-        program = self.env["arcs.program"].create({
+        program = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Program A3", "code": "SHARE-A3",
             "budget_line_id": line.id, "planned_cost": 5000.0})
         # Re-saving the SAME value must not be blocked by its own claim.
@@ -241,7 +245,7 @@ class TestArcsPlannedCost(TransactionCase):
 
     def test_second_project_sharing_a_program_is_capped_by_the_remainder(self):
         program = self.env["arcs.program"].create(
-            {"name": "Shared Program", "code": "SHARE-PROG", "planned_cost": 10000.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Shared Program", "code": "SHARE-PROG", "planned_cost": 10000.0})
         self.env["arcs.project"].create({
             "name": "Project A", "code": "SHARE-PJ-A", "grant_id": self.grant.id,
             "program_id": program.id, "date_start": "2026-01-01",
@@ -261,7 +265,7 @@ class TestArcsPlannedCost(TransactionCase):
 
     def test_project_onchange_suggests_only_the_remainder_of_its_program(self):
         program = self.env["arcs.program"].create(
-            {"name": "Shared Program 2", "code": "SHARE-PROG2", "planned_cost": 10000.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Shared Program 2", "code": "SHARE-PROG2", "planned_cost": 10000.0})
         self.env["arcs.project"].create({
             "name": "Project A2", "code": "SHARE-PJ-A2", "grant_id": self.grant.id,
             "program_id": program.id, "date_start": "2026-01-01",
@@ -314,7 +318,7 @@ class TestArcsPlannedCost(TransactionCase):
         """Not just each project individually - the SUM of every sibling
         project must still fit once the program shrinks."""
         program = self.env["arcs.program"].create(
-            {"name": "Sum Program", "code": "SUM-PROG", "planned_cost": 3000.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Sum Program", "code": "SUM-PROG", "planned_cost": 3000.0})
         self.env["arcs.project"].create({
             "name": "Sum Project A", "code": "SUM-PJ-A", "grant_id": self.grant.id,
             "program_id": program.id, "date_start": "2026-01-01",
@@ -373,7 +377,7 @@ class TestArcsProgramSmartButtons(TransactionCase):
             "currency_id": cls.env.company.currency_id.id, "funding_model": "grant_based",
             "date_start": "2026-01-01", "date_end": "2026-12-31", "approved_amount": 5000.0})
         cls.program = cls.env["arcs.program"].create(
-            {"name": "Health Program", "code": "SB-HEALTH", "planned_cost": 3000.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Health Program", "code": "SB-HEALTH", "planned_cost": 3000.0})
         cls.project = cls.env["arcs.project"].create({
             "name": "Wash Unit", "code": "SB-WASH-001", "grant_id": cls.grant.id,
             "program_id": cls.program.id, "date_start": "2026-01-01",
@@ -472,7 +476,7 @@ class TestArcsActivationGate(TransactionCase):
 
     def test_program_with_zero_planned_cost_cannot_activate(self):
         program = self.env["arcs.program"].create(
-            {"name": "Empty Program", "code": "AG-EMPTY"})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Empty Program", "code": "AG-EMPTY"})
         self.assertEqual(program.planned_cost, 0.0)
         with self.assertRaises(UserError):
             program.action_activate()
@@ -480,14 +484,14 @@ class TestArcsActivationGate(TransactionCase):
 
     def test_program_with_positive_planned_cost_activates(self):
         program = self.env["arcs.program"].create(
-            {"name": "Funded Program", "code": "AG-FUNDED", "planned_cost": 1000.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Funded Program", "code": "AG-FUNDED", "planned_cost": 1000.0})
         program.action_activate()
         self.assertEqual(program.state, "active")
 
     def test_program_negative_planned_cost_is_rejected_outright(self):
         with self.assertRaises(ValidationError):
             self.env["arcs.program"].create(
-                {"name": "Negative Program", "code": "AG-NEG", "planned_cost": -1.0})
+                {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Negative Program", "code": "AG-NEG", "planned_cost": -1.0})
 
     def test_project_with_zero_planned_cost_cannot_activate(self):
         project = self.env["arcs.project"].create({
@@ -544,20 +548,20 @@ class TestArcsProgramGrantCascade(TransactionCase):
 
     def test_budget_line_domain_narrows_to_selected_grant(self):
         program = self.env["arcs.program"].create(
-            {"name": "Pinned Program", "code": "GC-PINNED"})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Pinned Program", "code": "GC-PINNED"})
         program.grant_id = self.grant_a
         result = program._onchange_grant_id()
         self.assertIn(("grant_id", "=", self.grant_a.id), result["domain"]["budget_line_id"])
 
     def test_budget_line_domain_unrestricted_without_grant(self):
         program = self.env["arcs.program"].create(
-            {"name": "Open Program", "code": "GC-OPEN"})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Open Program", "code": "GC-OPEN"})
         result = program._onchange_grant_id()
         self.assertEqual(result["domain"]["budget_line_id"],
                          [("budget_state", "=", "approved")])
 
     def test_mismatched_budget_line_cleared_when_grant_changes(self):
-        program = self.env["arcs.program"].create({
+        program = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Switching Program", "code": "GC-SWITCH",
             "budget_line_id": self.line_a.id})
         form = Form(program)
@@ -566,7 +570,7 @@ class TestArcsProgramGrantCascade(TransactionCase):
         self.assertFalse(program.budget_line_id)
 
     def test_matching_budget_line_kept_when_grant_set(self):
-        program = self.env["arcs.program"].create({
+        program = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Consistent Program", "code": "GC-KEEP",
             "budget_line_id": self.line_a.id})
         form = Form(program)
@@ -578,13 +582,13 @@ class TestArcsProgramGrantCascade(TransactionCase):
         """The onchange is a UI convenience only - direct ORM writes (API,
         import, XML data) must still be rejected if they disagree."""
         with self.assertRaises(ValidationError):
-            self.env["arcs.program"].create({
+            self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
                 "name": "Bad Program", "code": "GC-BAD",
                 "grant_id": self.grant_a.id, "budget_line_id": self.line_b.id})
 
     def test_project_inherits_grant_from_program_via_form(self):
         program = self.env["arcs.program"].create(
-            {"name": "Grant-Pinned Program", "code": "GC-INHERIT",
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Grant-Pinned Program", "code": "GC-INHERIT",
              "grant_id": self.grant_a.id})
         form = Form(self.env["arcs.project"])
         form.name = "Inheriting Project"
@@ -603,7 +607,7 @@ class TestArcsProgramGrantCascade(TransactionCase):
         deliberately chose (e.g. reassigning an existing standalone
         project's program, or a program spanning several grants)."""
         program = self.env["arcs.program"].create(
-            {"name": "Grant-Pinned Program 2", "code": "GC-INHERIT2",
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Grant-Pinned Program 2", "code": "GC-INHERIT2",
              "grant_id": self.grant_a.id})
         form = Form(self.env["arcs.project"])
         form.name = "Independent Project"

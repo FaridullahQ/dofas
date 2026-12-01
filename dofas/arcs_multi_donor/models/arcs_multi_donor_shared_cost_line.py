@@ -1,5 +1,5 @@
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class ArcsMultiDonorSharedCostLine(models.Model):
@@ -28,12 +28,23 @@ class ArcsMultiDonorSharedCostLine(models.Model):
         help="Defaults to this member's project-level share, but can be "
              "overridden for this specific shared cost.")
     budget_line_id = fields.Many2one(
-        "arcs.budget.line", string="Budget Line", required=True,
+        "arcs.budget.line", string="Budget Line",
         domain="[('grant_id', '=', grant_id), ('budget_state', '=', 'approved')]")
-    account_id = fields.Many2one("account.account", string="Account", required=True)
+    account_id = fields.Many2one("account.account", string="Account")
     amount = fields.Monetary(
         compute="_compute_amount", store=True, currency_field="currency_id")
-    expense_id = fields.Many2one("arcs.expense", readonly=True, copy=False)
+    commitment_id = fields.Many2one(
+        "arcs.commitment", string="Reserved Share", readonly=True, copy=False,
+        help="The budget reservation made at Split. It shrinks each time an "
+             "expense of this line is approved (that expense then holds its own reservation).")
+    expense_ids = fields.One2many("arcs.expense", "shared_cost_line_id", string="Expenses")
+    used_amount = fields.Monetary(
+        compute="_compute_used", store=True, currency_field="currency_id",
+        help="Total of this line's expenses that are not cancelled.")
+    remaining_amount = fields.Monetary(
+        compute="_compute_used", store=True, currency_field="currency_id",
+        help="Share still available for new expenses.")
+    state = fields.Selection(related="shared_cost_id.state")
 
     _sql_constraints = [
         ("shared_cost_member_uniq", "unique(shared_cost_id, member_id)",
@@ -46,6 +57,13 @@ class ArcsMultiDonorSharedCostLine(models.Model):
     def _compute_amount(self):
         for line in self:
             line.amount = line.shared_cost_id.total_amount * line.allocation_pct / 100.0
+
+    @api.depends("amount", "expense_ids.amount", "expense_ids.state")
+    def _compute_used(self):
+        for line in self:
+            line.used_amount = sum(
+                line.expense_ids.filtered(lambda e: e.state != "cancelled").mapped("amount"))
+            line.remaining_amount = line.amount - line.used_amount
 
     @api.onchange("member_id")
     def _onchange_member_id(self):
@@ -66,3 +84,34 @@ class ArcsMultiDonorSharedCostLine(models.Model):
                     "Account '%(a)s' is not one of the accounts allowed on budget "
                     "line '%(b)s'.", a=line.account_id.display_name,
                     b=line.budget_line_id.display_name))
+
+    # ------------------------------------------------------------ reservation
+    def _reserve_share(self):
+        """Commit this line's full share on its budget line (all or nothing:
+        any failure raises and the whole Split is rolled back)."""
+        self.ensure_one()
+        if self.grant_id.state != "active":
+            raise UserError(_(
+                "Cannot split: grant '%s' is not active.") % self.grant_id.display_name)
+        try:
+            self.commitment_id = self.budget_line_id.sudo().reserve(self.amount).id
+        except UserError as err:
+            raise UserError(_(
+                "The shared cost was not split. The share of '%(g)s' cannot be committed:\n%(m)s",
+                g=self.grant_id.display_name, m=err.args[0])) from err
+
+    # ---------------------------------------------------------------- actions
+    def action_create_expense(self):
+        self.ensure_one()
+        if self.shared_cost_id.state != "split" or not self.shared_cost_id.pooled:
+            raise UserError(_("Expenses can only be created on a split shared cost."))
+        if self.remaining_amount <= 0:
+            raise UserError(_("Nothing is left to spend on this line."))
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Create Expense"),
+            "res_model": "arcs.multi.donor.shared.cost.expense.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_line_id": self.id},
+        }

@@ -181,9 +181,9 @@ class ArcsDemoSetup(models.AbstractModel):
             st["users"][key] = user
         # province / region managers and budget holder
         kabul.write({"manager_id": st["users"]["project_manager"].id,
-                     "budget_holder_id": st["users"]["dept_manager"].id})
+                     "budget_holder_ids": [(6, 0, st["users"]["dept_manager"].ids)]})
         nangarhar.write({"manager_id": st["users"]["project_manager"].id,
-                         "budget_holder_id": st["users"]["dept_manager"].id})
+                         "budget_holder_ids": [(6, 0, st["users"]["dept_manager"].ids)]})
 
         # employees linked to the role users (code EMP-00xx)
         st["emp"] = {}

@@ -99,6 +99,8 @@
                                 <field name="amount_spent"/>
                                 <field name="amount_available"/>
                                 <field name="utilization_pct" widget="progressbar"/>
+                                <field name="utilization_pct" string="Utilization (exact %)"
+                                       help="Spent / funds received for this cycle, to two decimals. The bar above rounds to a whole percent, so a small spend against a large cycle shows as 0 %."/>
                             </group>
                             <field name="expense_ids" readonly="1">
                                 <tree>

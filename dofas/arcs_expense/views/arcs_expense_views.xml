@@ -54,20 +54,22 @@
                             <field name="name" readonly="1"/>
                         </h1>
                     </div>
-                    <group>
-                        <group>
+                    <group name="expense_main">
+                        <group string="Funding Source" name="grp_funding">
                             <field name="grant_id"/>
                             <field name="budget_line_id"/>
-                            <field name="account_id"/>
-                            <field name="partner_id"/>
                         </group>
-                        <group>
+                        <group string="Amount &amp; Date" name="grp_amount">
                             <field name="company_id" groups="base.group_multi_company"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="amount" placeholder="Enter expense amount"/>
                             <field name="date"/>
                             <field name="commitment_id"/>
                             <field name="move_id" invisible="1"/>
+                        </group>
+                        <group string="Expense Details" name="grp_detail">
+                            <field name="account_id"/>
+                            <field name="partner_id"/>
                         </group>
                     </group>
                 </sheet>

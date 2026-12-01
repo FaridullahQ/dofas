@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ArcsDonorReport(models.Model):
@@ -13,6 +13,12 @@ class ArcsDonorReport(models.Model):
              "review before the report is even sent.")
     donor_feedback_date = fields.Date()
     donor_feedback_notes = fields.Text()
+
+    @api.onchange("donor_feedback_state")
+    def _onchange_donor_feedback_state(self):
+        """Stamp the day the donor answered, unless the user already set it."""
+        if self.donor_feedback_state != "pending" and not self.donor_feedback_date:
+            self.donor_feedback_date = fields.Date.context_today(self)
 
     def report_compliance(self):
         """The printed Compliance section reports the signed agreement as

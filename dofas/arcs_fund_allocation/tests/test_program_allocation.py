@@ -31,7 +31,7 @@ class TestArcsFundReceiptProgramAllocation(TransactionCase):
         # generator only ever pulls in what's actually related to the
         # RECEIPT's own grant.
         cls.program = cls.env["arcs.program"].create(
-            {"name": "Health Program", "code": "ALLOC-PROG", "planned_cost": 30000.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Health Program", "code": "ALLOC-PROG", "planned_cost": 30000.0})
         cls.project_a = cls.env["arcs.project"].create({
             "name": "Vaccination Project", "code": "ALLOC-PJ-A", "grant_id": cls.grant.id,
             "program_id": cls.program.id, "date_start": "2026-01-01",
@@ -120,7 +120,7 @@ class TestArcsFundReceiptProgramAllocation(TransactionCase):
         line = self.env["arcs.budget.line"].create({
             "budget_id": budget.id, "name": "Alloc Line", "planned_amount": 5000.0})
         budget.action_approve()
-        standalone_program = self.env["arcs.program"].create({
+        standalone_program = self.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Standalone Program", "code": "ALLOC-STANDALONE",
             "budget_line_id": line.id, "planned_cost": 4000.0})
 
@@ -277,7 +277,7 @@ class TestArcsFundReceiptProgramAllocation(TransactionCase):
 
     def test_manually_adding_a_program_row_fills_level_and_amount(self):
         program_only = self.env["arcs.program"].create(
-            {"name": "Manual Program", "code": "ALLOC-MANUAL-P", "planned_cost": 8000.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Manual Program", "code": "ALLOC-MANUAL-P", "planned_cost": 8000.0})
         receipt = self._draft_receipt()
         form = Form(receipt)
         with form.allocation_ids.new() as line:
@@ -326,7 +326,7 @@ class TestArcsFundReceiptProgramAllocation(TransactionCase):
         hint honoured by the picker widget, not something to assert an
         exact exception type for)."""
         unrelated_program = self.env["arcs.program"].create(
-            {"name": "Totally Unrelated", "code": "ALLOC-UNRELATED", "planned_cost": 500.0})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Totally Unrelated", "code": "ALLOC-UNRELATED", "planned_cost": 500.0})
         matching = self.env["arcs.program"].search([
             "|", ("project_ids.grant_id", "=", self.grant.id),
             ("budget_line_id.grant_id", "=", self.grant.id),

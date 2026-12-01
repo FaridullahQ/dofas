@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_arcs_project_closure" model="ir.sequence">
+        <field name="name">ARCS Grant Closure</field>
+        <field name="code">arcs.project.closure</field>
+        <field name="prefix">CLS-%(year)s-</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

@@ -35,7 +35,7 @@
                                    placeholder="(whole program)"/>
                             <field name="activity_id" options="{'no_create': True}"
                                    placeholder="(whole project)"/>
-                            <field name="amount" sum="Total Planned (see note above)"/>
+                            <field name="amount"/>
                         </tree>
                     </field>
                     <field name="program_planned_total" invisible="not allocation_ids"/>

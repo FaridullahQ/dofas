@@ -20,6 +20,15 @@
             <xpath expr="//sheet//field[@name='expense_type_id']" position="replace"/>
             <xpath expr="//sheet//field[@name='amount']" position="replace"/>
             <xpath expr="//sheet//field[@name='date']" position="replace"/>
+            <!-- sections left empty by the re-placed fields -->
+            <xpath expr="//group[@name='grp_program']" position="replace"/>
+            <xpath expr="//group[@name='grp_unit']" position="replace"/>
+            <xpath expr="//group[@name='grp_funding']" position="attributes">
+                <attribute name="string">Funding Model Details</attribute>
+            </xpath>
+            <xpath expr="//group[@name='grp_amount']" position="attributes">
+                <attribute name="string">Commitment</attribute>
+            </xpath>
 
             <xpath expr="//field[@name='partner_id']" position="attributes">
                 <attribute name="invisible">not show_supplier</attribute>

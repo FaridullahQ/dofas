@@ -97,8 +97,9 @@ class ArcsDemoFundingModels(models.AbstractModel):
         c.action_split()
         c = cost("posted", 8000, "Joint staff training (agreed 50 / 50)", 25, override=50)
         c.action_split()
+        # the shares are spent little by little: each Create Expense draws part of a line's share
         for sl in c.split_line_ids:
-            exp = sl.expense_id
+            exp = self._shared_expense(st, sl, sl.amount, days_ago=24)
             exp.write({"zone_id": st["zones"]["kabul"].id, "department_id": st["depts"]["health"].id})
             self._attach(exp, "Invoice shared cost %s.pdf" % exp.id)
             self._tag("expense_shared_%s" % exp.id, exp)
@@ -106,13 +107,19 @@ class ArcsDemoFundingModels(models.AbstractModel):
             fm = self._as(st, "finance_manager", "arcs.expense").browse(exp.id)
             fm.action_approve()
             fm.action_post()
-        self._as(st, "finance_officer", "arcs.multi.donor.shared.cost").browse(c.id).action_mark_posted()
+        self._as(st, "finance_officer", "arcs.multi.donor.shared.cost").browse(c.id).action_close()
         c = cost("cancelled", 3000, "Duplicate entry", 8)
         c.action_cancel()
-        # the Split cost: its two draft expenses get zone/department so they can be submitted
+        # the Split cost: part of each share is spent so far (a draft expense each); the rest stays reserved
         for sl in st["shared"]["split"].split_line_ids:
-            sl.expense_id.write({"zone_id": st["zones"]["kabul"].id,
-                                 "department_id": st["depts"]["health"].id})
+            exp = self._shared_expense(st, sl, sl.amount * 0.25, days_ago=5)
+            exp.write({"zone_id": st["zones"]["kabul"].id, "department_id": st["depts"]["health"].id})
+
+    def _shared_expense(self, st, line, amount, days_ago):
+        wiz = self._as(st, "finance_officer", "arcs.multi.donor.shared.cost.expense.wizard").create({
+            "line_id": line.id, "amount": amount, "date": st["today"] - timedelta(days=days_ago)})
+        action = wiz.action_create()
+        return self.env["arcs.expense"].browse(action["res_id"])
 
     # --------------------------------------------------------- reimbursement
     def _gen_reimbursement(self, st):

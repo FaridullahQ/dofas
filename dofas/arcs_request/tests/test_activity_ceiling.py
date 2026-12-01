@@ -33,7 +33,7 @@ class TestArcsActivityCeiling(TransactionCase):
         cls.grant.action_approve()
         cls.grant.action_activate()
 
-        cls.program = cls.env["arcs.program"].create({
+        cls.program = cls.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Health Program", "code": "HEALTH-ACT", "planned_cost": 3000.0})
         cls.project = cls.env["arcs.project"].create({
             "name": "Wash Unit", "code": "WASH-ACT-001", "grant_id": cls.grant.id,

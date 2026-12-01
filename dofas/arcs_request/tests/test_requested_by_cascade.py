@@ -44,7 +44,7 @@ class TestArcsRequestedByCascade(TransactionCase):
         cls.province = cls.env["arcs.zone"].create({
             "name": "Kabul Province", "code": "REQBY-KBL", "kind": "province",
             "parent_id": cls.region.id,
-            "budget_holder_id": cls.env.user.id})
+            "budget_holder_ids": [(6, 0, cls.env.user.ids)]})
 
         cls.dept_manager = cls.env["hr.employee"].create({"name": "Dept Manager"})
         cls.department = cls.env["hr.department"].create({

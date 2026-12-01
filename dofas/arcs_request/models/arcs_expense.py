@@ -1,12 +1,49 @@
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
 class ArcsExpense(models.Model):
     _inherit = "arcs.expense"
 
-    request_id = fields.Many2one("arcs.spend.request", string="Acquisition",
-                                 readonly=True, copy=False)
+    request_id = fields.Many2one(
+        "arcs.spend.request", string="Acquisition", copy=False,
+        domain="[('state', '=', 'approved')]",
+        help="The approved acquisition this expense is the actual spend of. Picking it "
+             "fills in the grant, budget line, amount, region / province, department, "
+             "project, activity and supplier from the acquisition, and the expense then "
+             "draws on the budget reserve the acquisition already holds instead of "
+             "reserving again.")
+
+    @api.onchange("request_id")
+    def _onchange_request_id(self):
+        """Pre-fill the expense from the picked acquisition - the same values
+        the acquisition's own 'Create Expense' button passes in, so both ways
+        of starting an expense give the same result. Everything stays editable.
+        When the reserve was split across several budget lines, one expense
+        cannot stand for it (one budget line each), so only the fields common
+        to every line are filled and the user is told how to get one expense
+        per line."""
+        request = self.request_id
+        if not request:
+            return
+        self.grant_id = request.grant_id
+        self.zone_id = request.zone_id
+        self.department_id = request.department_id
+        self.project_id = request.project_id
+        self.activity_id = request.activity_id
+        self.partner_id = request.vendor_id
+        lines = request._active_commitments().mapped("budget_line_id")
+        if len(lines) > 1:
+            self.budget_line_id = False
+            self.amount = 0.0
+            return {"warning": {
+                "title": _("Reserve split across several budget lines"),
+                "message": _(
+                    "%(request)s reserved its amount on %(n)s budget lines, so one expense "
+                    "cannot cover it. Use 'Create Expense' on the acquisition to get one "
+                    "draft expense per budget line.", request=request.name, n=len(lines))}}
+        self.budget_line_id = request.budget_line_id
+        self.amount = request.approved_amount or request.estimated_amount
 
     def _matching_request_commitment(self):
         """The reserve on the acquisition that belongs to THIS expense's

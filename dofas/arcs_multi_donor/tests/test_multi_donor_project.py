@@ -124,22 +124,126 @@ class TestArcsMultiDonorProject(TransactionCase):
         cost.action_split()
         self.assertEqual(cost.state, "split")
 
-        # The core guarantee: the two generated expenses' amounts sum to
-        # EXACTLY the original total - never the full amount charged twice.
-        generated = cost.split_line_ids.mapped("expense_id")
-        self.assertEqual(len(generated), 2)
-        self.assertAlmostEqual(sum(generated.mapped("amount")), 1000.0)
-        for exp in generated:
-            self.assertLess(exp.amount, 1000.0)  # neither one got the full amount
-            self.assertEqual(exp.shared_cost_id, cost)
+        # Split reserves each share on its own budget line and creates no expense yet.
+        self.assertFalse(cost.expense_ids)
+        self.assertAlmostEqual(line_a.committed_amount, 600.0)
+        self.assertAlmostEqual(line_b.committed_amount, 400.0)
+        self.assertAlmostEqual(line_a.available_amount, 9400.0)
 
-        for exp in generated:
-            exp.action_submit()
-            exp.action_approve()
-            exp.action_post()
+        # Spend little by little; the shares can never be exceeded.
+        self._fund(grant_a, 5000.0)
+        self._fund(grant_b, 5000.0)
+        exp1 = self._spend(line_for_a, 250.0)
+        self.assertEqual(exp1.shared_cost_id, cost)
+        self.assertAlmostEqual(line_for_a.remaining_amount, 350.0)
+        with self.assertRaises(UserError):
+            self._spend(line_for_a, 351.0)
+        exp1.action_submit()
+        exp1.action_approve()
+        # the pooled reservation moved to the expense: budget line is not double-counted
+        self.assertAlmostEqual(line_a.committed_amount, 600.0)
+        exp1.action_post()
+        self.assertAlmostEqual(line_a.committed_amount, 350.0)
 
-        cost.action_mark_posted()
+        # Close asks nothing of unspent shares: they go back to the budget lines.
+        with self.assertRaises(UserError):
+            exp2 = self._spend(line_for_b, 100.0)
+            cost.action_close()  # exp2 is still draft
+        cost.expense_ids.filtered(lambda e: e.state == "draft").action_cancel()
+        cost.action_close()
         self.assertEqual(cost.state, "posted")
+        self.assertAlmostEqual(line_a.committed_amount, 0.0)
+        self.assertAlmostEqual(line_b.committed_amount, 0.0)
+
+    def _fund(self, grant, amount):
+        income = self.env["account.account"].search(
+            [("code", "=", "ARCSMD100")], limit=1) or self.env["account.account"].create(
+            {"name": "Donor Income MD", "code": "ARCSMD100", "account_type": "asset_cash"})
+        bank = self.env["account.journal"].search(
+            [("code", "=", "MDBK")], limit=1) or self.env["account.journal"].create(
+            {"name": "ARCS MD Bank", "type": "bank", "code": "MDBK",
+             "company_id": self.company.id, "default_account_id": income.id})
+        receipt = self.env["arcs.fund.receipt"].create({
+            "grant_id": grant.id, "currency_id": self.company.currency_id.id,
+            "amount": amount, "received_date": "2026-01-10", "bank_voucher_ref": "V-%s" % grant.id,
+            "journal_id": bank.id, "receivable_account_id": income.id})
+        self.env["ir.attachment"].create({
+            "name": "v.pdf", "datas": b"ZHVtbXk=", "res_model": "arcs.fund.receipt",
+            "res_id": receipt.id})
+        receipt.action_post()
+        return receipt
+
+    def _spend(self, line, amount):
+        wiz = self.env["arcs.multi.donor.shared.cost.expense.wizard"].create({
+            "line_id": line.id, "amount": amount, "date": "2026-02-05"})
+        return self.env["arcs.expense"].browse(wiz.action_create()["res_id"])
+
+    def _split_cost(self, total=1000.0, budget_planned=None):
+        project, grant_a, grant_b, line_a, line_b = self._setup_project(60.0, 40.0)
+        project.action_activate()
+        cost = self.env["arcs.multi.donor.shared.cost"].create({
+            "project_id": project.id, "date": "2026-02-01",
+            "currency_id": self.company.currency_id.id, "total_amount": total})
+        cost.action_generate_default_split()
+        for line in cost.split_line_ids:
+            line.budget_line_id = line_a.id if line.grant_id == grant_a else line_b.id
+            line.account_id = self.exp_acc.id
+        return cost, grant_a, grant_b, line_a, line_b
+
+    def test_split_refused_when_budget_line_too_small(self):
+        cost, grant_a, grant_b, line_a, line_b = self._split_cost(total=20000.0)
+        # 60% = 12,000 > 10,000 planned on A's line: nothing is split, nothing is reserved
+        with self.assertRaises(UserError):
+            cost.action_split()
+        self.assertEqual(cost.state, "draft")
+        self.assertAlmostEqual(line_b.committed_amount, 0.0)
+
+    def test_post_blocked_when_funds_received_are_less(self):
+        cost, grant_a, grant_b, line_a, line_b = self._split_cost()
+        cost.action_split()
+        line_for_a = cost.split_line_ids.filtered(lambda l: l.grant_id == grant_a)
+        self._fund(grant_a, 300.0)
+        exp = self._spend(line_for_a, 500.0)
+        exp.action_submit()
+        exp.action_approve()
+        with self.assertRaises(UserError):
+            exp.action_post()  # approved, but only 300 received
+        self._fund(grant_a, 200.0)
+        exp.action_post()
+        self.assertEqual(exp.state, "posted")
+
+    def test_reject_returns_amount_to_shared_reservation(self):
+        cost, grant_a, grant_b, line_a, line_b = self._split_cost()
+        cost.action_split()
+        line_for_a = cost.split_line_ids.filtered(lambda l: l.grant_id == grant_a)
+        exp = self._spend(line_for_a, 200.0)
+        exp.action_submit()
+        exp.action_approve()
+        self.assertAlmostEqual(line_for_a.commitment_id.amount, 400.0)
+        exp.action_reject()
+        self.assertAlmostEqual(line_for_a.commitment_id.amount, 600.0)
+        self.assertAlmostEqual(line_a.committed_amount, 600.0)
+
+    def test_finance_officer_can_split_and_create_expense(self):
+        cost, grant_a, grant_b, line_a, line_b = self._split_cost()
+        officer = self.env["res.users"].create({
+            "name": "MD Officer", "login": "md_officer_test",
+            "company_id": self.company.id, "company_ids": [(6, 0, self.company.ids)],
+            "groups_id": [(6, 0, [self.env.ref("base.group_user").id,
+                                  self.env.ref("arcs_base.group_finance_officer").id])]})
+        cost = cost.with_user(officer)
+        cost.action_split()
+        line = cost.split_line_ids.filtered(lambda l: l.grant_id == grant_a)
+        wiz = self.env["arcs.multi.donor.shared.cost.expense.wizard"].with_user(officer).create({
+            "line_id": line.id, "amount": 100.0, "date": "2026-02-05"})
+        self.assertTrue(wiz.action_create()["res_id"])
+
+    def test_cancel_split_cost_releases_reservation(self):
+        cost, grant_a, grant_b, line_a, line_b = self._split_cost()
+        cost.action_split()
+        cost.action_cancel()
+        self.assertAlmostEqual(line_a.committed_amount, 0.0)
+        self.assertEqual(cost.state, "cancelled")
 
     def test_split_blocked_if_lines_do_not_sum_to_total(self):
         project, grant_a, grant_b, line_a, line_b = self._setup_project(60.0, 40.0)
@@ -197,8 +301,9 @@ class TestArcsMultiDonorProject(TransactionCase):
     def test_grant_cannot_join_two_open_projects(self):
         project1, grant_a, grant_b, _, _ = self._setup_project(60.0, 40.0)
         project2 = self.env["arcs.multi.donor.project"].create({"name": "Second Project"})
+        grant_c = self._grant(self.donor_b, "C")
         self.env["arcs.multi.donor.project.member"].create({
-            "project_id": project2.id, "grant_id": grant_b.id, "allocation_pct": 50.0})
+            "project_id": project2.id, "grant_id": grant_c.id, "allocation_pct": 50.0})
         with self.assertRaises(ValidationError):
             self.env["arcs.multi.donor.project.member"].create({
                 "project_id": project2.id, "grant_id": grant_a.id, "allocation_pct": 50.0})
@@ -207,7 +312,7 @@ class TestArcsMultiDonorProject(TransactionCase):
         grant = self.env["arcs.grant"].create({
             "name": "Health GB MD", "grant_number": "GR-MD-GB", "donor_id": self.donor_a.id,
             "currency_id": self.company.currency_id.id, "funding_model": "grant_based",
-            "date_start": "2026-01-01", "date_end": "2026-12-31", "approved_amount": 1000.0})
+            "date_start": "2026-01-01", "date_end": "2026-12-31", "approved_amount": 10000.0})
         line = self._budget_line(grant)
         self._activate_grant(grant)
         exp = self.env["arcs.expense"].create({

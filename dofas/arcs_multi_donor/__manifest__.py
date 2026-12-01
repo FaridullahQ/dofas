@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Multi-Donor Project",
-    "version": "17.0.1.1.0",
+    "version": "17.0.1.2.0",
     "summary": "Link several donors' grants as co-funders of one project, and split shared "
                "costs across them by a locked-in, audited percentage key.",
     "description": """
@@ -54,6 +54,7 @@ Deliberately NOT built here:
         "data/ir_sequence_data.xml",
         "views/arcs_multi_donor_project_views.xml",
         "views/arcs_multi_donor_shared_cost_views.xml",
+        "views/arcs_multi_donor_shared_cost_wizard_views.xml",
         "views/arcs_grant_views.xml",
         "views/arcs_expense_views.xml",
         "views/menus.xml",

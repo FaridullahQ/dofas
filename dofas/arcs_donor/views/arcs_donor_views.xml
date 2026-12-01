@@ -17,7 +17,7 @@
                        decoration-success="donor_type == 'foundation'"
                        decoration-warning="donor_type == 'corporate'"/>
                 <field name="country_id" optional="show"/>
-<!--                <field name="currency_id" optional="show"/>-->
+                <field name="currency_id" optional="show"/>
                 <field name="reporting_frequency" widget="badge"
                        decoration-info="reporting_frequency in ('monthly','quarterly')"
                        decoration-warning="reporting_frequency == 'final'"
@@ -56,7 +56,7 @@
                         <group string="Origin &amp; Currency">
                             <field name="country_id" options="{'no_create': True}"
                                    help="Country where the donor is headquartered."/>
-<!--                            <field name="currency_id" options="{'no_create': True}"-->
+                            <field name="currency_id" options="{'no_create': True}"
                                    help="Currency in which this donor commits and reports funds."/>
                         </group>
                     </group>
@@ -91,7 +91,7 @@
                 <field name="code"/>
                 <field name="country_id"/>
                 <field name="donor_type"/>
-<!--                <field name="currency_id"/>-->
+                <field name="currency_id"/>
                 <separator/>
                 <filter name="gov" string="Government" domain="[('donor_type','=','government')]"/>
                 <filter name="multilat" string="Multilateral" domain="[('donor_type','=','multilateral')]"/>
@@ -101,7 +101,7 @@
                 <group expand="0" string="Group By">
                     <filter name="g_type" string="Donor Type" context="{'group_by':'donor_type'}"/>
                     <filter name="g_country" string="Country" context="{'group_by':'country_id'}"/>
-<!--                    <filter name="g_currency" string="Currency" context="{'group_by':'currency_id'}"/>-->
+                    <filter name="g_currency" string="Currency" context="{'group_by':'currency_id'}"/>
                     <filter name="g_freq" string="Reporting Frequency" context="{'group_by':'reporting_frequency'}"/>
                 </group>
                 <searchpanel>

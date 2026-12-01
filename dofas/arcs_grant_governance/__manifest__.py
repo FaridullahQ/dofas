@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Grant Governance",
-    "version": "17.0.2.0.1",
+    "version": "17.0.2.0.2",
     "summary": "Agreement version control, fund release schedule, universal compliance "
                "verification (advisory or hard-gate), and donor-feedback-gated closure.",
     "description": """

@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Operating Expenses",
-    "version": "17.0.1.1.1",
+    "version": "17.0.1.1.2",
     "summary": "A dedicated 'Operating Expenses' form for recurring running costs "
                "(Salaries, Per Diem, Fuel ...) with requester and activity auto-fill.",
     "description": """

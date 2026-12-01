@@ -35,7 +35,7 @@ class TestArcsExpenseOperating(TransactionCase):
             {"name": "Holder OP", "login": "holder_op@example.com"})
         cls.province = Zone.create({
             "name": "Province OP", "code": "PVOP", "kind": "province",
-            "parent_id": cls.region.id, "budget_holder_id": cls.holder.id})
+            "parent_id": cls.region.id, "budget_holder_ids": [(6, 0, cls.holder.ids)]})
         cls.dept = cls.env["hr.department"].create(
             {"name": "Dept OP", "zone_id": cls.province.id})
         cls.manager = cls.env["hr.employee"].create({"name": "Manager OP"})
@@ -43,7 +43,7 @@ class TestArcsExpenseOperating(TransactionCase):
         cls.employee = cls.env["hr.employee"].create(
             {"name": "Requester OP", "department_id": cls.dept.id})
         cls.program = cls.env["arcs.program"].create(
-            {"name": "Program OP", "code": "PR-OP"})
+            {"date_start": "2000-01-01", "date_end": "2099-12-31", "name": "Program OP", "code": "PR-OP"})
         cls.project = cls.env["arcs.project"].create({
             "name": "Project OP", "code": "PJ-OP", "grant_id": cls.grant.id,
             "date_start": "2026-01-01", "date_end": "2026-12-31"})

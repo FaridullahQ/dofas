@@ -15,3 +15,6 @@ access_arcs_multi_donor_shared_cost_line_read,arcs.multi.donor.shared.cost.line 
 access_arcs_multi_donor_shared_cost_line_officer,arcs.multi.donor.shared.cost.line finance officer,model_arcs_multi_donor_shared_cost_line,arcs_base.group_finance_officer,1,1,1,1
 access_arcs_multi_donor_shared_cost_line_mgr,arcs.multi.donor.shared.cost.line finance manager,model_arcs_multi_donor_shared_cost_line,arcs_base.group_finance_manager,1,1,1,1
 access_arcs_multi_donor_shared_cost_line_admin,arcs.multi.donor.shared.cost.line admin,model_arcs_multi_donor_shared_cost_line,arcs_base.group_system_admin,1,1,1,1
+access_arcs_multi_donor_expense_wizard_officer,arcs.multi.donor.shared.cost.expense.wizard finance officer,model_arcs_multi_donor_shared_cost_expense_wizard,arcs_base.group_finance_officer,1,1,1,1
+access_arcs_multi_donor_expense_wizard_mgr,arcs.multi.donor.shared.cost.expense.wizard finance manager,model_arcs_multi_donor_shared_cost_expense_wizard,arcs_base.group_finance_manager,1,1,1,1
+access_arcs_multi_donor_expense_wizard_admin,arcs.multi.donor.shared.cost.expense.wizard admin,model_arcs_multi_donor_shared_cost_expense_wizard,arcs_base.group_system_admin,1,1,1,1

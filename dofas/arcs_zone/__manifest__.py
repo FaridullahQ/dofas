@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Zones & Departments",
-    "version": "17.0.1.5.0",
+    "version": "17.0.1.6.0",
     "summary": "Region/Province dimension for HQ + field tracking, with Departments as the "
                "real hr.department model (a Province link added onto it), and a unique "
                "Employee Code added onto hr.employee so employees who share a name are "

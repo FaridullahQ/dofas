@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Acquisitions (Four Form)",
-    "version": "17.0.1.21.0",
+    "version": "17.0.1.24.0",
     "summary": "Four-step pre-acquisition request that reserves budget before expenses, with "
                "insufficient-funds recovery, and an employee cash-advance/settlement cycle "
                "on approval.",

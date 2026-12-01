@@ -5,11 +5,12 @@ from odoo.tools import float_compare
 
 class ArcsMultiDonorSharedCost(models.Model):
     """A cost that benefits more than one donor's portion of a shared
-    project. The total is entered ONCE here; splitting generates one draft
-    arcs.expense per member grant, each for exactly that member's share -
-    never the full amount - so the classic multi-donor accounting mistake
-    (the same cost charged in full to two different donors) is structurally
-    impossible through this tool."""
+    project. The total is entered ONCE here. Splitting reserves (commits)
+    each member's share on that member's own budget line - all or nothing -
+    and the money is then spent little by little through 'Create Expense'
+    on each split line, never more than the line's remaining share. So the
+    classic multi-donor accounting mistake (the same cost charged in full to
+    two different donors) is structurally impossible through this tool."""
 
     _name = "arcs.multi.donor.shared.cost"
     _description = "Multi-Donor Shared Cost"
@@ -31,10 +32,17 @@ class ArcsMultiDonorSharedCost(models.Model):
     split_total_pct = fields.Float(compute="_compute_split_totals")
     split_total_amount = fields.Monetary(
         compute="_compute_split_totals", currency_field="currency_id")
-    all_expenses_posted = fields.Boolean(compute="_compute_split_totals")
+    expense_ids = fields.One2many("arcs.expense", "shared_cost_id", string="Expenses")
+    used_total = fields.Monetary(compute="_compute_split_totals", currency_field="currency_id")
+    remaining_total = fields.Monetary(compute="_compute_split_totals", currency_field="currency_id")
+    pooled = fields.Boolean(
+        default=True, readonly=True, copy=False,
+        help="True when the shares were reserved on the budget lines at Split "
+             "(current behaviour). False only for shared costs split before "
+             "this feature existed, whose expenses were created all at once.")
 
     state = fields.Selection(
-        [("draft", "Draft"), ("split", "Split"), ("posted", "Fully Posted"), ("cancelled", "Cancelled")],
+        [("draft", "Draft"), ("split", "Split"), ("posted", "Closed"), ("cancelled", "Cancelled")],
         default="draft", required=True, tracking=True, copy=False)
 
     _sql_constraints = [
@@ -44,15 +52,13 @@ class ArcsMultiDonorSharedCost(models.Model):
     ]
 
     @api.depends("split_line_ids.allocation_pct", "split_line_ids.amount",
-                "split_line_ids.expense_id.state")
+                 "split_line_ids.used_amount")
     def _compute_split_totals(self):
         for c in self:
             c.split_total_pct = sum(c.split_line_ids.mapped("allocation_pct"))
             c.split_total_amount = sum(c.split_line_ids.mapped("amount"))
-            lines_with_expense = c.split_line_ids.filtered("expense_id")
-            c.all_expenses_posted = bool(c.split_line_ids) and len(
-                lines_with_expense.filtered(lambda l: l.expense_id.state == "posted")
-            ) == len(c.split_line_ids)
+            c.used_total = sum(c.split_line_ids.mapped("used_amount"))
+            c.remaining_total = c.split_total_amount - c.used_total
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -73,10 +79,17 @@ class ArcsMultiDonorSharedCost(models.Model):
         existing_members = self.split_line_ids.member_id
         to_create = []
         for member in self.project_id.member_ids.filtered(lambda m: m not in existing_members):
-            to_create.append({
+            vals = {
                 "shared_cost_id": self.id, "member_id": member.id,
                 "allocation_pct": member.allocation_pct,
-            })
+            }
+            # pre-fill when the grant has only one approved budget line
+            budget_lines = self.env["arcs.budget.line"].search([
+                ("grant_id", "=", member.grant_id.id), ("budget_state", "=", "approved")])
+            if len(budget_lines) == 1:
+                vals["budget_line_id"] = budget_lines.id
+                vals["account_id"] = budget_lines.account_ids[:1].id
+            to_create.append(vals)
         if to_create:
             self.env["arcs.multi.donor.shared.cost.line"].create(to_create)
 
@@ -108,30 +121,43 @@ class ArcsMultiDonorSharedCost(models.Model):
                         "missing one for %s.") % line.grant_id.display_name)
         for c in self:
             for line in c.split_line_ids:
-                expense = self.env["arcs.expense"].create({
-                    "grant_id": line.grant_id.id, "budget_line_id": line.budget_line_id.id,
-                    "account_id": line.account_id.id, "amount": line.amount, "date": c.date,
-                    "shared_cost_id": c.id,
-                })
-                line.expense_id = expense.id
+                line._reserve_share()
             c.state = "split"
         return True
 
-    def action_mark_posted(self):
+    def _check_expenses_settled(self, action_label):
+        """Every expense raised from this cost must be Posted or Cancelled."""
+        for c in self:
+            open_exp = c.expense_ids.filtered(lambda e: e.state not in ("posted", "cancelled"))
+            if open_exp:
+                raise UserError(_(
+                    "Cannot %(a)s %(c)s: these expenses are not finished yet - post or "
+                    "cancel them first:\n%(e)s",
+                    a=action_label, c=c.name,
+                    e="\n".join("%s (%s)" % (e.name, e.state) for e in open_exp)))
+
+    def _release_pool(self):
+        """Give back whatever is left of each line's reserved share."""
+        self.split_line_ids.mapped("commitment_id").filtered(
+            lambda m: m.state == "confirmed").sudo().action_release()
+
+    def action_close(self):
         for c in self:
             if c.state != "split":
-                raise UserError(_("Only a split shared cost can be marked Fully Posted."))
-            if not c.all_expenses_posted:
-                raise UserError(_(
-                    "Not every generated expense has been Posted yet - post each "
-                    "one on its own grant first."))
+                raise UserError(_("Only a split shared cost can be closed."))
+        self._check_expenses_settled(_("close"))
+        for c in self:
+            c._release_pool()
         return self.write({"state": "posted"})
 
     def action_cancel(self):
         for c in self:
-            if c.state != "draft":
+            if c.state not in ("draft", "split"):
+                raise UserError(_("Only a draft or split shared cost can be cancelled."))
+            if c.expense_ids.filtered(lambda e: e.state != "cancelled"):
                 raise UserError(_(
-                    "Only a draft shared cost can be cancelled - once split, the "
-                    "generated expenses are real transactions on each grant and "
-                    "must be handled there instead."))
+                    "Cannot cancel %s: it already has expenses. Cancel them first, or use "
+                    "Close Shared Cost if money was already spent.") % c.name)
+        for c in self:
+            c._release_pool()
         return self.write({"state": "cancelled"})

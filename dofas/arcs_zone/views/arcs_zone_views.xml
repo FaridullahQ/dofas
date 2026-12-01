@@ -14,7 +14,7 @@
                        decoration-warning="kind=='province'"/>
                 <field name="parent_id" optional="show"/>
                 <field name="manager_id" optional="show"/>
-                <field name="budget_holder_id" optional="show"/>
+                <field name="budget_holder_ids" widget="many2many_tags" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </tree>
         </field>
@@ -60,7 +60,9 @@
                         </group>
                         <group string="People">
                             <field name="manager_id" help="Person responsible for running this unit."/>
-                            <field name="budget_holder_id"/>
+                            <field name="budget_holder_ids" widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   help="One or more people who formally initiate acquisitions for this unit."/>
                         </group>
                     </group>
                     <group groups="base.group_multi_company">
@@ -80,7 +82,7 @@
                 <field name="name" string="Region" filter_domain="['|',('name','ilike',self),('code','ilike',self)]"/>
                 <field name="code"/>
                 <field name="manager_id"/>
-                <field name="budget_holder_id"/>
+                <field name="budget_holder_ids"/>
                 <field name="parent_id"/>
                 <separator/>
                 <filter name="hq" string="Headquarters" domain="[('kind','=','hq')]"/>

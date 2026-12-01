@@ -60,9 +60,9 @@
                         <page name="general" string="General Information">
                             <group>
                                 <group>
-                                    <field name="grant_number" placeholder="Example: UNDP-2026-001"
-                                           readonly="state not in ('draft','review')"/>
+                                    <field name="grant_number" readonly="1"/>
                                     <field name="agreement_number" placeholder="Signed agreement reference"
+                                           required="not id"
                                            readonly="state not in ('draft','review')"/>
                                     <field name="donor_id" readonly="state not in ('draft','review')"/>
                                     <field name="funding_model" readonly="state not in ('draft','review')"/>
@@ -87,6 +87,11 @@
                         </page>
                         <page name="compliance" string="Compliance"/>
                         <page name="reporting" string="Reporting"/>
+                        <page name="notes" string="Notes">
+                            <field name="additional_notes" nolabel="1"
+                                   placeholder="Additional notes about this grant…"
+                                   readonly="state in ('closed','cancelled')"/>
+                        </page>
                         <page name="documents" string="Documents">
                             <field name="attachment_ids" readonly="1">
                                 <tree>
@@ -117,6 +122,7 @@
         <field name="arch" type="xml">
             <search string="Search Grants">
                 <field name="grant_number" placeholder="Search by grant number…"/>
+                <field name="agreement_number"/>
                 <field name="name" placeholder="Search by grant title…"/>
                 <field name="donor_id"/>
                 <filter name="draft_grants" string="Draft" domain="[('state','=','draft')]"/>

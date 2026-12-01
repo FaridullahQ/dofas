@@ -5,8 +5,11 @@
         <field name="model">arcs.advance</field>
         <field name="inherit_id" ref="arcs_advance.view_arcs_advance_form"/>
         <field name="arch" type="xml">
-            <field name="reference" position="after">
-                <field name="spend_request_id" readonly="1" invisible="not spend_request_id"/>
+            <field name="advance_type" position="before">
+                <field name="spend_request_id" options="{'no_create': True}"
+                       placeholder="Optional - pick an approved acquisition to fill this form"
+                       readonly="state != 'draft'"
+                       invisible="state != 'draft' and not spend_request_id"/>
             </field>
         </field>
     </record>

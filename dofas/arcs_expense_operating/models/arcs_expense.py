@@ -102,8 +102,9 @@ class ArcsExpense(models.Model):
         if province:
             self.zone_id = province
             self.region_id = province.parent_id
-            if province.budget_holder_id:
-                self.budget_holder_id = province.budget_holder_id
+            holder = province._pick_budget_holder(self.env.user)
+            if holder:
+                self.budget_holder_id = holder
         if department.manager_id:
             self.department_manager_id = department.manager_id
 
@@ -117,8 +118,9 @@ class ArcsExpense(models.Model):
         if not self.is_operating:
             return
         if self.zone_id:
-            if self.zone_id.budget_holder_id:
-                self.budget_holder_id = self.zone_id.budget_holder_id
+            holder = self.zone_id._pick_budget_holder(self.env.user)
+            if holder:
+                self.budget_holder_id = holder
             if not self.region_id:
                 self.region_id = self.zone_id.parent_id
         if (self.department_id and self.department_id.zone_id and self.zone_id

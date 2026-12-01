@@ -28,11 +28,13 @@
                             type="object" invisible="state != 'draft'"/>
                     <button name="action_split" string="Split" type="object" class="oe_highlight"
                             invisible="state != 'draft'"
-                            confirm="This creates one draft expense per member grant, for exactly their share. Do you want to continue?"/>
-                    <button name="action_mark_posted" string="Mark Fully Posted" type="object"
-                            class="oe_highlight" invisible="state != 'split'"/>
+                            confirm="This commits each member's share on its own budget line now. If any budget line has less available than its share, nothing is split. No expense is created yet. Do you want to continue?"/>
+                    <button name="action_close" string="Close Shared Cost" type="object"
+                            class="oe_highlight" invisible="state != 'split'"
+                            confirm="Closing ends this shared cost. Any part of the shares that has not been spent is released back to the budget lines, and no more expenses can be created or approved from it. Do you want to close it?"/>
                     <button name="action_cancel" string="Cancel" type="object"
-                            invisible="state != 'draft'"/>
+                            invisible="state not in ('draft', 'split')"
+                            confirm="The reserved shares will be released back to the budget lines. Do you want to cancel this shared cost?"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,split,posted"/>
                 </header>
                 <sheet>
@@ -58,22 +60,38 @@
                         <page name="split" string="Split Across Members">
                             <field name="split_line_ids" readonly="state != 'draft'">
                                 <tree editable="bottom">
+                                    <field name="state" column_invisible="1"/>
                                     <field name="project_id" column_invisible="1"/>
                                     <field name="grant_id" column_invisible="1"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="member_id"/>
                                     <field name="donor_id"/>
                                     <field name="allocation_pct"/>
-                                    <field name="budget_line_id"/>
-                                    <field name="account_id"/>
+                                    <field name="budget_line_id" required="1"/>
+                                    <field name="account_id" required="1"/>
                                     <field name="amount" sum="Total"/>
-                                    <field name="expense_id" readonly="1"/>
+                                    <field name="used_amount" sum="Used" column_invisible="parent.state == 'draft'"/>
+                                    <field name="remaining_amount" sum="Remaining" column_invisible="parent.state == 'draft'"/>
+                                    <button name="action_create_expense" type="object" string="Create Expense"
+                                            icon="fa-plus" invisible="state != 'split' or remaining_amount &lt;= 0"/>
                                 </tree>
                             </field>
                             <group class="oe_subtotal_footer">
                                 <field name="split_total_pct" string="Total (%)"/>
                                 <field name="split_total_amount" string="Total Amount"/>
                             </group>
+                        </page>
+                        <page name="expenses" string="Expenses" invisible="state == 'draft'">
+                            <field name="expense_ids" readonly="1">
+                                <tree decoration-muted="state=='cancelled'" decoration-success="state=='posted'">
+                                    <field name="name"/>
+                                    <field name="grant_id"/>
+                                    <field name="date"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="state" widget="badge"/>
+                                </tree>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>

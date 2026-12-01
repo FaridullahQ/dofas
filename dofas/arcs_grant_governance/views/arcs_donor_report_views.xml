@@ -8,9 +8,10 @@
             <xpath expr="//sheet/group" position="after">
                 <group string="Donor Feedback"
                        help="What the donor actually said back after receiving this report - separate from the internal review status above.">
-                    <field name="donor_feedback_state" widget="badge"/>
-                    <field name="donor_feedback_date"/>
-                    <field name="donor_feedback_notes"/>
+                    <field name="donor_feedback_state" readonly="state == 'draft'"/>
+                    <field name="donor_feedback_date" readonly="state == 'draft'"/>
+                    <field name="donor_feedback_notes" readonly="state == 'draft'"
+                           placeholder="What the donor said back, e.g. accepted / asked for clarification..."/>
                 </group>
             </xpath>
         </field>

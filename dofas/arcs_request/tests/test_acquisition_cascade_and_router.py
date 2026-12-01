@@ -37,7 +37,7 @@ class TestArcsAcquisitionCascadeAndRouter(TransactionCase):
         cls.grant.action_approve()
         cls.grant.action_activate()
 
-        cls.program = cls.env["arcs.program"].create({
+        cls.program = cls.env["arcs.program"].create({"date_start": "2000-01-01", "date_end": "2099-12-31", 
             "name": "Health Program", "code": "HEALTH-CASC",
             "budget_line_id": cls.line.id, "planned_cost": 3000.0})
         cls.project = cls.env["arcs.project"].create({

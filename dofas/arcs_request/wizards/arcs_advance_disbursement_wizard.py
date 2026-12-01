@@ -15,11 +15,12 @@ class ArcsAdvanceDisbursementWizard(models.TransientModel):
         if spend_request:
             spend_request.message_post(body=_(
                 "Employee advance %(ref)s disbursed to %(employee)s for %(amount).2f "
-                "%(cur)s via %(journal)s."
+                "%(cur)s via %(journal)s (bank withdrawal date %(wdate)s)."
             ) % {
                 "ref": self.advance_id.name,
                 "employee": spend_request.requested_by.name,
                 "amount": self.amount, "cur": self.currency_id.name or "",
                 "journal": self.journal_id.name,
+                "wdate": self.bank_withdrawal_date,
             })
         return result
