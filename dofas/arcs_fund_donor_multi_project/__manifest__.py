@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - One Donor, Multiple Projects",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.1.0",
     "summary": "Coordinates multiple projects funded under one donor's single grant, so "
                "their combined plans can never exceed what that donor actually approved.",
     "description": """
@@ -49,6 +49,7 @@ reporting under their one overall agreement).
         "views/arcs_grant_views.xml",
         "views/arcs_expense_views.xml",
         "views/arcs_donor_report_views.xml",
+        "report/arcs_donor_report_templates.xml",
     ],
     "installable": True,
     "auto_install": False,

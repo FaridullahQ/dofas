@@ -9,11 +9,12 @@ CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-_/]{1,23}$")
 class ArcsProgram(models.Model):
     _name = "arcs.program"
     _description = "Program"
-    _inherit = ["mail.thread", "arcs.reason.action.mixin"]
+    _inherit = ["mail.thread", "arcs.reason.action.mixin", "arcs.reference.code.mixin"]
     _order = "name"
 
     name = fields.Char(required=True, help="Program name, e.g. Health Program.")
-    code = fields.Char(required=True, copy=False, index=True)
+    code = fields.Char(copy=False, index=True, readonly=True,
+                       help="Generated automatically when the program is first saved (PRG-0001). It never changes afterwards.")
     manager_id = fields.Many2one("res.users", string="Program Manager")
     date_start = fields.Date(required=True)
     date_end = fields.Date(required=True)
@@ -68,13 +69,18 @@ class ArcsProgram(models.Model):
         compute="_compute_amounts", store=True, currency_field="currency_id",
         help="Planned Cost − Committed − Actual, in company currency.")
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("code"):
+                code = self.env["ir.sequence"].next_by_code("arcs.program")
+                while self.sudo().with_context(active_test=False).search_count([("code", "=", code)]):
+                    code = self.env["ir.sequence"].next_by_code("arcs.program")  # already used by a hand-typed code
+                vals["code"] = code
+        return super().create(vals_list)
+
     _sql_constraints = [("code_uniq", "unique(code, company_id)",
                          "The Program Code must be unique per company.")]
-
-    @api.onchange("code")
-    def _onchange_code_upper(self):
-        if self.code:
-            self.code = self.code.strip().upper()
 
     @api.onchange("budget_line_id")
     def _onchange_budget_line_id(self):

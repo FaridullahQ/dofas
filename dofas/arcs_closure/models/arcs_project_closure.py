@@ -45,18 +45,13 @@ class ArcsProjectClosure(models.Model):
 
     @api.depends("grant_id")
     def _compute_balance(self):
-        AAL = self.env["account.analytic.line"]
         for c in self:
-            received = getattr(c.grant_id, "received_total", 0.0)
-            actual = 0.0
-            if c.grant_id.analytic_account_id:
-                # Costs only: money received from the donor is posted to the
-                # same analytic account as a positive line and must not be
-                # netted against the spending.
-                rows = AAL._read_group(
-                    [("account_id", "=", c.grant_id.analytic_account_id.id),
-                     ("amount", "<", 0)], [], ["amount:sum"])
-                actual = -(rows[0][0] if rows and rows[0][0] else 0.0)
+            grant = c.grant_id
+            received = getattr(grant, "received_total", 0.0)
+            # Spent = posted expenses only (see arcs.grant.posted_spent_total):
+            # advance and receipt entries must not be counted as spending.
+            # A new, unsaved form has no grant yet: nothing spent, nothing received.
+            actual = grant.posted_spent_total() if grant and hasattr(grant, "posted_spent_total") else 0.0
             c.received_total = received
             c.actual_total = actual
             c.remaining_balance = received - actual

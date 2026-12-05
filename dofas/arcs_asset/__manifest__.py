@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Asset Register",
-    "version": "17.0.2.0.3",
+    "version": "17.0.2.1.0",
     "summary": "Grant-funded asset register with real Inventory integration: "
                "store moves, custodian-locked transfers, audited disposal.",
     "description": """
@@ -35,7 +35,7 @@ Feeds the donor Asset report.
         "report/asset_disposal_voucher_report.xml",
         "wizards/asset_wizard_views.xml",
         "views/arcs_asset_views.xml",
-        "views/res_config_settings_views.xml",
+        "views/arcs_donor_views.xml",
         "views/menus.xml",
     ],
     "installable": True,

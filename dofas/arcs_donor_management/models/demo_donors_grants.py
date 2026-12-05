@@ -34,6 +34,9 @@ class ArcsDemoDonorsGrants(models.AbstractModel):
         old.active = False
         self._tag("donor_old", old)
         st["donors"]["old"] = old
+        # each donor gets its own journals, accounts and stock locations
+        for idx, (key, *_rest) in enumerate(DONORS, start=1):
+            self._donor_accounting(st, st["donors"][key], idx)
         # Donor Officer can see these donors (donor scoping)
         st["users"]["donor_officer"].sudo().write(
             {"arcs_donor_ids": [(6, 0, [d.id for d in st["donors"].values()])]})

@@ -21,12 +21,6 @@ class ResCompany(models.Model):
         [("transaction", "Transaction date rate"),
          ("inception", "Grant inception (fixed) rate")],
         string="Grant Currency Rate Policy", default="transaction")
-    arcs_expense_journal_id = fields.Many2one(
-        "account.journal", string="Expense Journal",
-        help="Journal used to book grant expense entries.")
-    arcs_expense_clearing_account_id = fields.Many2one(
-        "account.account", string="Expense Clearing Account",
-        help="Counterpart account credited when an expense is posted.")
     arcs_demo_data_enabled = fields.Boolean(
         string="Demo Data Enabled", default=False, copy=False,
         help="Loads a complete training dataset - one record for every state of "

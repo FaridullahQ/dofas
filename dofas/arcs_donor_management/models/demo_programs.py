@@ -11,7 +11,7 @@ class ArcsDemoPrograms(models.AbstractModel):
         env = self._as(st, "program_officer")
         line = self._line(st, gkey, line_name)
         prog = env["arcs.program"].create({
-            "name": name, "code": code, "grant_id": st["grants"][gkey].id,
+            "name": name, "grant_id": st["grants"][gkey].id,
             "date_start": st["grants"][gkey].date_start, "date_end": st["grants"][gkey].date_end,
             "budget_line_id": line.id, "planned_cost": cost,
             "manager_id": st["users"]["program_officer"].id})
@@ -25,7 +25,7 @@ class ArcsDemoPrograms(models.AbstractModel):
         env = self._as(st, "project_manager")
         grant = prog.grant_id
         proj = env["arcs.project"].create({
-            "name": name, "code": code, "program_id": prog.id, "grant_id": grant.id,
+            "name": name, "program_id": prog.id, "grant_id": grant.id,
             "date_start": grant.date_start, "date_end": grant.date_end,
             "planned_cost": cost, "manager_id": st["users"]["project_manager"].id})
         self._tag("project_" + key, proj)

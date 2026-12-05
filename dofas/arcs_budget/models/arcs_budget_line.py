@@ -119,6 +119,22 @@ class ArcsBudgetLine(models.Model):
             line.available_amount = effective_planned - committed - actual
             line.utilization = (100.0 * (committed + actual) / effective_planned) if effective_planned else 0.0
 
+    @api.constrains("account_ids", "budget_id")
+    def _check_cost_accounts_of_donor(self):
+        """The cost accounts of a line must be the grant donor's own. The screen only
+        offers the donor's accounts; this also stops other ways of saving (import,
+        code). Checked once the donor has a list, and only for lines that are saved
+        or edited, so lines that already exist are not touched."""
+        for line in self.filtered("account_ids"):
+            donor = line.budget_id.grant_id.donor_id
+            allowed = donor.sudo().cost_account_ids
+            if allowed and (line.account_ids - allowed):
+                raise ValidationError(_(
+                    "Cost account(s) %(a)s are not cost accounts of donor '%(d)s'. "
+                    "Pick from the donor's own list, or add them on the donor, Accounting tab.",
+                    a=", ".join((line.account_ids - allowed).mapped("display_name")),
+                    d=donor.display_name))
+
     @api.constrains("planned_amount")
     def _check_within_grant(self):
         for line in self:

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcs_fund_config_settings" model="ir.ui.view">
+        <field name="name">res.config.settings.arcs.fund</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="arcs_base.view_arcs_config_settings"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='arcs_demo']" position="before">
+                <block title="Accounting &amp; Inventory per Donor" name="arcs_donor_accounting">
+                    <setting string="Set per donor"
+                             help="Journals, accounts and stock locations are not company-wide. Each donor has its own, on the donor form (Accounting and Inventory tabs).">
+                        <button name="%(arcs_donor.action_arcs_donor)d" type="action"
+                                string="Open Donors" class="btn-link" icon="oi-arrow-right"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

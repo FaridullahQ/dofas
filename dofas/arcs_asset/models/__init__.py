@@ -1,3 +1,2 @@
-from . import res_company
-from . import res_config_settings
+from . import arcs_donor
 from . import arcs_asset

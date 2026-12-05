@@ -10,7 +10,7 @@ class ArcsDemoAssets(models.AbstractModel):
     def _gen_assets(self, st):
         st["assets"] = {}
         exp = st["expenses"]["acq_refrigerators"]        # the 21,000 posted expense
-        store = st["company"].asset_store_location_id
+        store = exp.grant_id.donor_id.asset_store_location_id
         custodian = self.env["res.partner"].sudo().create({"name": "Nangarhar Provincial Health Office"})
         self._tag("partner_health_office", custodian)
 

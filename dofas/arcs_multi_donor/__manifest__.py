@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Multi-Donor Project",
-    "version": "17.0.1.2.0",
+    "version": "17.0.1.2.1",
     "summary": "Link several donors' grants as co-funders of one project, and split shared "
                "costs across them by a locked-in, audited percentage key.",
     "description": """

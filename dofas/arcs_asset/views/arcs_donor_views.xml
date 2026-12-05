@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcs_donor_form_asset" model="ir.ui.view">
+        <field name="name">arcs.donor.form.asset</field>
+        <field name="model">arcs.donor</field>
+        <field name="inherit_id" ref="arcs_fund.view_arcs_donor_form_accounting"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='accounting']/group" position="inside">
+                <group string="Asset Disposal" name="accounting_asset">
+                    <field name="asset_book_disposal"/>
+                    <field name="asset_disposal_journal_id" options="{'no_create': True}"
+                           invisible="not asset_book_disposal"/>
+                    <field name="asset_disposal_income_account_id" options="{'no_create': True}"
+                           invisible="not asset_book_disposal"/>
+                    <field name="asset_disposal_loss_account_id" options="{'no_create': True}"
+                           invisible="not asset_book_disposal"/>
+                </group>
+            </xpath>
+            <xpath expr="//page[@name='accounting']" position="after">
+                <page name="inventory" string="Inventory"
+                      groups="arcs_base.group_finance_manager,arcs_base.group_system_admin">
+                    <group>
+                        <group string="Asset Locations" name="inventory_locations">
+                            <field name="asset_warehouse_id" options="{'no_create': True}"/>
+                            <field name="asset_custody_location_id" options="{'no_create': True}"/>
+                            <field name="asset_store_location_id" options="{'no_create': True}"/>
+                            <field name="asset_disposal_location_id" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Asset Products" name="inventory_products">
+                            <field name="asset_product_category_id" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

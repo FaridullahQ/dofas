@@ -34,9 +34,10 @@ class ArcsAdvanceDisbursementWizard(models.TransientModel):
     partner_id = fields.Many2one(related="advance_id.partner_id", readonly=True)
     employee_code = fields.Char(related="advance_id.employee_code", readonly=True)
     amount = fields.Monetary(related="advance_id.amount", readonly=True)
+    donor_bank_journal_ids = fields.Many2many(related="advance_id.donor_bank_journal_ids")
     journal_id = fields.Many2one(
         "account.journal", string="Bank/Cash Journal", required=True,
-        domain="[('type', 'in', ('bank', 'cash'))]",
+        domain="[('id', 'in', donor_bank_journal_ids)]",
         help="The journal the cash actually moves through - its own default account "
              "is used for the cash leg, so this entry reconciles against that "
              "journal's bank statement.")

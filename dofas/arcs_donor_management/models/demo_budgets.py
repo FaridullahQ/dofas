@@ -32,7 +32,7 @@ class ArcsDemoBudgets(models.AbstractModel):
         Budget = self._as(st, "donor_officer", "arcs.budget")
         budget = Budget.create({"grant_id": grant.id, "line_ids": [
             (0, 0, {"name": n, "category": c, "planned_amount": amt,
-                    "account_ids": [(6, 0, [st["acc"][ak].id])]})
+                    "account_ids": [(6, 0, [self._cost_acc(st, grant.donor_id, ak).id])]})
             for n, c, amt, ak in lines]})
         self._tag("budget_%s_v%s" % (gkey, budget.version), budget)
         if approve:

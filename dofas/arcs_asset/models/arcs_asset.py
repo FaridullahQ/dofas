@@ -318,34 +318,34 @@ class ArcsAsset(models.Model):
 
     def _custody_location(self):
         self.ensure_one()
-        loc = self.company_id.asset_custody_location_id
+        loc = self.grant_id.donor_id.asset_custody_location_id
         if not loc:
             raise UserError(_(
                 "No Custody (In-Use) location is configured. Set it under "
-                "Settings > ARCS Asset Register before moving assets."))
+                "the donor (Inventory tab) before moving assets."))
         return loc
 
     def _store_location(self):
         self.ensure_one()
-        loc = self.company_id.asset_store_location_id
+        loc = self.grant_id.donor_id.asset_store_location_id
         if not loc:
             raise UserError(_(
                 "No Store location is configured. Set it under "
-                "Settings > ARCS Asset Register before using 'Move to Store'."))
+                "the donor (Inventory tab) before using 'Move to Store'."))
         return loc
 
     def _disposal_location(self):
         self.ensure_one()
-        loc = self.company_id.asset_disposal_location_id
+        loc = self.grant_id.donor_id.asset_disposal_location_id
         if not loc:
             raise UserError(_(
                 "No Disposal / Loss location is configured. Set it under "
-                "Settings > ARCS Asset Register before disposing assets."))
+                "the donor (Inventory tab) before disposing assets."))
         return loc
 
     def _internal_picking_type(self):
         self.ensure_one()
-        wh = self.company_id.asset_warehouse_id
+        wh = self.grant_id.donor_id.asset_warehouse_id
         pt = wh.int_type_id if wh else False
         if not pt:
             pt = self.env["stock.picking.type"].search([
@@ -355,7 +355,7 @@ class ArcsAsset(models.Model):
         if not pt:
             raise UserError(_(
                 "No internal-transfer operation type is available. Configure an "
-                "Asset Warehouse under Settings > ARCS Asset Register."))
+                "Asset Warehouse under the donor (Inventory tab)."))
         return pt
 
     def _ensure_inventory_item(self):
@@ -363,7 +363,7 @@ class ArcsAsset(models.Model):
         self.ensure_one()
         self._check_not_terminal()
         if not self.product_id:
-            categ = (self.company_id.asset_product_category_id
+            categ = (self.grant_id.donor_id.asset_product_category_id
                      or self.env.ref("product.product_category_all", raise_if_not_found=False))
             product = self.env["product.product"].create({
                 "name": "%s [%s]" % (self.name, self.code),
@@ -547,7 +547,7 @@ class ArcsAsset(models.Model):
             "disposal_value": vals.get("disposal_value") or 0.0,
             "disposal_reference": vals.get("reference"),
         })
-        if self.company_id.asset_book_disposal:
+        if self.grant_id.donor_id.asset_book_disposal:
             self._book_disposal_entry()
         method = dict(self._fields["disposal_method"].selection).get(self.disposal_method)
         self._transition("disposed", "dispose", comment=_(
@@ -570,14 +570,14 @@ class ArcsAsset(models.Model):
 
     def _book_disposal_entry(self):
         self.ensure_one()
-        company = self.company_id
-        journal = company.asset_disposal_journal_id
-        income = company.asset_disposal_income_account_id
-        loss = company.asset_disposal_loss_account_id
+        donor = self.grant_id.donor_id
+        journal = donor.asset_disposal_journal_id
+        income = donor.asset_disposal_income_account_id
+        loss = donor.asset_disposal_loss_account_id
         if not (journal and income and loss):
             raise UserError(_(
-                "Disposal booking is enabled but the Disposal Journal and the "
-                "proceeds/write-off accounts are not all configured."))
+                "Disposal booking is enabled but donor '%s' has no Disposal Journal "
+                "and proceeds/write-off accounts (Accounting tab)." % donor.name))
         amount = self.disposal_value or 0.0
         analytic = {}
         aa = getattr(self.grant_id, "analytic_account_id", False)

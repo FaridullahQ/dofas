@@ -22,11 +22,10 @@ class TestArcsDonorMultiProject(TransactionCase):
             {"name": "Clearing DMP", "code": "ARCSDM200", "account_type": "liability_current"})
         cls.exp_journal = cls.env["account.journal"].create(
             {"name": "ARCS DMP", "type": "general", "code": "ARCSDMX", "company_id": cls.company.id})
-        cls.company.arcs_expense_journal_id = cls.exp_journal
-        cls.company.arcs_expense_clearing_account_id = cls.clearing
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "Big Foundation", "code": "BF-DMP", "donor_type": "foundation"})
+        cls.donor.write({"expense_journal_id": cls.exp_journal.id, "expense_clearing_account_id": cls.clearing.id})
 
     def _grant(self, funding_model="donor_multi_project", amount=10000.0):
         return self.env["arcs.grant"].create({

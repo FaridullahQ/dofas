@@ -116,7 +116,6 @@ class TestArcsPlannedCost(TransactionCase):
 
         form = Form(self.env["arcs.program"])
         form.name = "Suggested Program"
-        form.code = "SUGGEST-P"
         form.date_start = "2000-01-01"
         form.date_end = "2099-12-31"
         form.budget_line_id = line
@@ -155,7 +154,6 @@ class TestArcsPlannedCost(TransactionCase):
         very same fixtures every other test in this file already uses."""
         form = Form(self.env["arcs.project"])
         form.name = "Suggested Project"
-        form.code = "SUGGEST-PJ"
         form.grant_id = self.grant
         form.program_id = self.program
         form.date_start = fields.Date.from_string("2026-01-01")
@@ -224,7 +222,6 @@ class TestArcsPlannedCost(TransactionCase):
 
         form = Form(self.env["arcs.program"])
         form.name = "Program B2"
-        form.code = "SHARE-B2"
         form.date_start = "2000-01-01"
         form.date_end = "2099-12-31"
         form.budget_line_id = line
@@ -273,7 +270,6 @@ class TestArcsPlannedCost(TransactionCase):
 
         form = Form(self.env["arcs.project"])
         form.name = "Project B2"
-        form.code = "SHARE-PJ-B2"
         form.grant_id = self.grant
         form.program_id = program
         form.date_start = fields.Date.from_string("2026-01-01")
@@ -592,7 +588,6 @@ class TestArcsProgramGrantCascade(TransactionCase):
              "grant_id": self.grant_a.id})
         form = Form(self.env["arcs.project"])
         form.name = "Inheriting Project"
-        form.code = "GC-INH-PJ"
         form.program_id = program
         form.date_start = fields.Date.from_string("2026-01-01")
         form.date_end = fields.Date.from_string("2026-12-31")
@@ -611,7 +606,6 @@ class TestArcsProgramGrantCascade(TransactionCase):
              "grant_id": self.grant_a.id})
         form = Form(self.env["arcs.project"])
         form.name = "Independent Project"
-        form.code = "GC-IND-PJ"
         form.grant_id = self.grant_b
         form.program_id = program
         form.date_start = fields.Date.from_string("2026-01-01")

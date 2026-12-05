@@ -68,7 +68,9 @@
                                     <field name="donor_id"/>
                                     <field name="allocation_pct"/>
                                     <field name="budget_line_id" required="1"/>
-                                    <field name="account_id" required="1"/>
+                                    <field name="budget_line_account_ids" column_invisible="1"/>
+                                    <field name="account_id" required="1" options="{'no_create': True}"
+                                           domain="[('id', 'in', budget_line_account_ids)] if budget_line_account_ids else []"/>
                                     <field name="amount" sum="Total"/>
                                     <field name="used_amount" sum="Used" column_invisible="parent.state == 'draft'"/>
                                     <field name="remaining_amount" sum="Remaining" column_invisible="parent.state == 'draft'"/>

@@ -24,8 +24,6 @@ class TestArcsGrantGovernance(TransactionCase):
             {"name": "Clearing GOV", "code": "ARCSGV200", "account_type": "liability_current"})
         cls.exp_journal = cls.env["account.journal"].create(
             {"name": "ARCS GOV", "type": "general", "code": "ARCSGVX", "company_id": cls.company.id})
-        cls.company.arcs_expense_journal_id = cls.exp_journal
-        cls.company.arcs_expense_clearing_account_id = cls.clearing
         cls.bank_journal = cls.env["account.journal"].create(
             {"name": "ARCS GOV Bank", "type": "bank", "code": "ARCSGVB", "company_id": cls.company.id})
         cls.income_acc = cls.env["account.account"].create(
@@ -33,6 +31,7 @@ class TestArcsGrantGovernance(TransactionCase):
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "ECHO", "code": "ECHO-GOV", "donor_type": "government"})
+        cls.donor.write({"expense_journal_id": cls.exp_journal.id, "expense_clearing_account_id": cls.clearing.id})
 
         # A checklist with both auto-raise triggers, so we can exercise both.
         cls.checklist = cls.env["arcs.compliance.checklist"].create({
@@ -181,6 +180,9 @@ class TestArcsGrantGovernance(TransactionCase):
         self._attachment("arcs.donor.report", report.id)
         report.action_submit()  # also raises the report_submission verification, unblocked
         report.action_review()
+        with self.assertRaises(UserError):
+            report.action_approve()  # donor feedback still 'pending'
+        report.donor_feedback_state = "approved"
         report.action_approve()
 
         closure = self.env["arcs.project.closure"].create({"grant_id": grant.id})
@@ -190,8 +192,9 @@ class TestArcsGrantGovernance(TransactionCase):
             closure.action_approve()  # no final_report_id yet
 
         closure.final_report_id = report.id
+        report.donor_feedback_state = "clarification_requested"  # donor changed their answer later
         with self.assertRaises(UserError):
-            closure.action_approve()  # donor_feedback_state still 'pending'
+            closure.action_approve()
 
         report.donor_feedback_state = "approved"
         closure.action_approve()
@@ -227,7 +230,9 @@ class TestArcsGrantGovernance(TransactionCase):
         report = self.env["arcs.donor.report"].create({
             "grant_id": grant.id, "report_type": "financial"})
         self._attachment("arcs.donor.report", report.id)
-        report.action_submit(); report.action_review(); report.action_approve()
+        report.action_submit(); report.action_review()
+        report.donor_feedback_state = "approved"
+        report.action_approve()
 
         closure = self.env["arcs.project.closure"].create({"grant_id": grant.id})
         closure.action_verify()

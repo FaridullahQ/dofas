@@ -23,6 +23,7 @@
                     <group>
                         <group>
                             <field name="grant_id" readonly="state!='draft'"/>
+                            <field name="donor_cost_account_ids" invisible="1"/>
                             <field name="version" readonly="state!='draft'"/>
                         </group>
                         <group>
@@ -36,7 +37,9 @@
                             <field name="sequence" widget="handle"/>
                             <field name="name" placeholder="e.g. Salaries"/>
                             <field name="category"/>
-                            <field name="account_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="account_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   domain="[('id', 'in', parent.donor_cost_account_ids)]"
+                                   placeholder="Donor's cost accounts (set on the donor, Accounting tab)"/>
                             <field name="currency_id" column_invisible="1"/>
                             <field name="planned_amount" sum="Planned"/>
                             <field name="transferred_in_amount" sum="Transferred In" optional="show"/>

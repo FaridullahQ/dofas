@@ -31,6 +31,8 @@ class ArcsMultiDonorSharedCostLine(models.Model):
         "arcs.budget.line", string="Budget Line",
         domain="[('grant_id', '=', grant_id), ('budget_state', '=', 'approved')]")
     account_id = fields.Many2one("account.account", string="Account")
+    budget_line_account_ids = fields.Many2many(
+        related="budget_line_id.account_ids", string="Budget Line Cost Accounts", readonly=True)
     amount = fields.Monetary(
         compute="_compute_amount", store=True, currency_field="currency_id")
     commitment_id = fields.Many2one(

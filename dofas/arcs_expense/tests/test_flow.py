@@ -17,15 +17,15 @@ class TestArcsFlow(TransactionCase):
             {"name": "Clearing", "code": "ARCS200", "account_type": "liability_current"})
         cls.journal = cls.env["account.journal"].create(
             {"name": "ARCS", "type": "general", "code": "ARCSX", "company_id": cls.company.id})
-        cls.company.arcs_expense_journal_id = cls.journal
-        cls.company.arcs_expense_clearing_account_id = cls.clearing
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "UNDP", "code": "UNDP", "donor_type": "multilateral"})
+        cls.donor.write({"expense_journal_id": cls.journal.id, "expense_clearing_account_id": cls.clearing.id})
         cls.grant = cls.env["arcs.grant"].create({
             "name": "Health", "grant_number": "GR-1", "donor_id": cls.donor.id,
             "currency_id": cls.company.currency_id.id, "funding_model": "grant_based",
             "date_start": "2026-01-01", "date_end": "2026-12-31", "approved_amount": 1000.0})
+        cls.grant.enforce_cash_availability = False  # these tests spend without a receipt
         cls.budget = cls.env["arcs.budget"].create({"grant_id": cls.grant.id})
         cls.line = cls.env["arcs.budget.line"].create({
             "budget_id": cls.budget.id, "name": "Salaries",

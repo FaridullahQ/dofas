@@ -19,10 +19,6 @@
                     <block title="Multi-currency" name="arcs_currency">
                         <setting string="Currency Rate Policy"><field name="arcs_currency_rate_policy"/></setting>
                     </block>
-                    <block title="Expense Accounting" name="arcs_expense">
-                        <setting string="Expense Journal"><field name="arcs_expense_journal_id"/></setting>
-                        <setting string="Expense Clearing Account"><field name="arcs_expense_clearing_account_id"/></setting>
-                    </block>
                     <block title="Demo Data" name="arcs_demo">
                         <setting string="Demo Data"
                                  help="Loads a complete training dataset - one record for every state of every process, all seven funding models, nine role users (password Training@2026) - so you can walk through every feature. Turning this off removes only what it created and restores the company settings it filled in. Use on test or training databases only.">

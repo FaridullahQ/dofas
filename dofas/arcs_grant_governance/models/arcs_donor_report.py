@@ -1,4 +1,5 @@
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 
 class ArcsDonorReport(models.Model):
@@ -37,6 +38,18 @@ class ArcsDonorReport(models.Model):
         for r in self:
             r.grant_id._governance_create_verifications("report_submission", r)
         return res
+
+    def action_approve(self):
+        """A report is approved only once the donor has accepted it."""
+        label = dict(self._fields["donor_feedback_state"].selection)
+        for r in self:
+            if r.donor_feedback_state != "approved":
+                raise UserError(_(
+                    "Report '%(r)s' cannot be approved yet: the Donor Feedback State must "
+                    "be Approved first (currently: %(s)s). Record the donor's answer in the "
+                    "Donor Feedback section, then approve.",
+                    r=r.display_name, s=label.get(r.donor_feedback_state)))
+        return super().action_approve()
 
     def action_review(self):
         for r in self:

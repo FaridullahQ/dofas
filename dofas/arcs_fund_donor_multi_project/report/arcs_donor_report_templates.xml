@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Says what the "Total expenditure to date" covers. The budget table above it
+         always stays grant-wide (budget lines belong to the grant, not to a project). -->
+    <template id="report_arcs_donor_report_document_scope"
+              inherit_id="arcs_report.report_arcs_donor_report_document">
+        <xpath expr="//p[contains(text(), 'Approved grant amount')]" position="after">
+            <p class="text-muted" style="font-size:90%;">
+                Expenditure scope: <strong t-esc="doc.report_scope_label()"/>
+                <t t-if="doc.project_ids"> (the budget table above is for the whole grant)</t>
+            </p>
+        </xpath>
+    </template>
+</odoo>

@@ -6,7 +6,9 @@
         <field name="inherit_id" ref="arcs_report.view_arcs_donor_report_form"/>
         <field name="arch" type="xml">
             <field name="report_type" position="after">
-                <field name="project_id"/>
+                <field name="project_ids" widget="many2many_tags"
+                       options="{'no_create': True, 'no_open': True}"
+                       placeholder="Leave empty for the whole grant"/>
             </field>
         </field>
     </record>

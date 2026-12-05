@@ -1,7 +1,7 @@
 import base64
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare
 
 
@@ -31,6 +31,7 @@ class ArcsFundReceipt(models.Model):
         domain="[('deprecated','=',False), ('account_type','=','asset_cash')]",
         help="The credit account. Restricted to Bank and Cash type accounts, "
              "matching the Bank Journal above.")
+    donor_bank_journal_ids = fields.Many2many(related="grant_id.donor_id.bank_journal_ids")
     currency_id = fields.Many2one("res.currency", required=True,
                                   default=lambda s: s.env.company.currency_id)
     exchange_rate = fields.Float(string="Exchange Rate", digits=(12, 6), default=1.0)
@@ -118,6 +119,25 @@ class ArcsFundReceipt(models.Model):
         if self.grant_id and self.grant_id.approved_amount and self.amount_percentage:
             self.amount = self.grant_id.approved_amount * self.amount_percentage
 
+    @api.onchange("grant_id")
+    def _onchange_grant_id_donor_accounts(self):
+        """Pick the donor's own bank journal and source account automatically."""
+        donor = self.grant_id.donor_id
+        if donor:
+            journals = donor.bank_journal_ids
+            self.journal_id = journals[:1] if self.journal_id not in journals else self.journal_id
+            self.receivable_account_id = donor.receipt_account_id
+
+    @api.constrains("journal_id", "grant_id")
+    def _check_journal_of_donor(self):
+        for r in self:
+            allowed = r.grant_id.donor_id.bank_journal_ids
+            if r.journal_id and allowed and r.journal_id not in allowed:
+                raise ValidationError(_(
+                    "Journal '%(j)s' does not belong to donor '%(d)s'. Use one of: %(a)s.",
+                    j=r.journal_id.name, d=r.grant_id.donor_id.name,
+                    a=", ".join(allowed.mapped("name"))))
+
     def _compute_move_count(self):
         for r in self:
             r.move_count = 1 if r.move_id else 0
@@ -135,6 +155,12 @@ class ArcsFundReceipt(models.Model):
         for vals in vals_list:
             if vals.get("name", _("New")) == _("New"):
                 vals["name"] = self.env["ir.sequence"].next_by_code("arcs.fund.receipt") or _("New")
+            donor = self.env["arcs.grant"].browse(vals.get("grant_id")).donor_id
+            if donor:
+                if not vals.get("journal_id") and donor.bank_journal_ids:
+                    vals["journal_id"] = donor.bank_journal_ids[0].id
+                if not vals.get("receivable_account_id") and donor.receipt_account_id:
+                    vals["receivable_account_id"] = donor.receipt_account_id.id
         return super().create(vals_list)
 
     # ---------------- workflow ----------------

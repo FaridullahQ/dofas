@@ -24,15 +24,14 @@ class TestArcsReimbursementClaim(TransactionCase):
             {"name": "Clearing REIMB", "code": "ARCSRB200", "account_type": "liability_current"})
         cls.exp_journal = cls.env["account.journal"].create(
             {"name": "ARCS REIMB", "type": "general", "code": "ARCSRBX", "company_id": cls.company.id})
-        cls.company.arcs_expense_journal_id = cls.exp_journal
-        cls.company.arcs_expense_clearing_account_id = cls.clearing
         cls.bank_journal = cls.env["account.journal"].create(
-            {"name": "ARCS REIMB Bank", "type": "bank", "code": "ARCSRBB", "company_id": cls.company.id})
+            {"name": "ARCS REIMB Bank", "type": "bank", "code": "RBBNK", "company_id": cls.company.id})
         cls.income_acc = cls.env["account.account"].create(
             {"name": "Donor Income REIMB", "code": "ARCSRB100", "account_type": "asset_cash"})
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "USAID", "code": "USAID-RB", "donor_type": "government"})
+        cls.donor.write({"expense_journal_id": cls.exp_journal.id, "expense_clearing_account_id": cls.clearing.id})
 
     def _grant(self, funding_model="reimbursement"):
         return self.env["arcs.grant"].create({
@@ -238,11 +237,11 @@ class TestArcsReimbursementClaim(TransactionCase):
             {"name": "Advance Payable", "code": "ARCSADV2", "account_type": "liability_current"})
         cash_acc = self.env["account.account"].create(
             {"name": "Advance Cash", "code": "ARCSADV3", "account_type": "asset_cash"})
-        self.company.write({
-            "arcs_advance_journal_id": adv_journal.id,
-            "arcs_advance_account_id": adv_acc.id,
-            "arcs_advance_payable_account_id": payable_acc.id,
-            "arcs_advance_cash_account_id": cash_acc.id,
+        self.donor.write({
+            "advance_journal_id": adv_journal.id,
+            "advance_account_id": adv_acc.id,
+            "advance_payable_account_id": payable_acc.id,
+            "advance_cash_account_id": cash_acc.id,
         })
         advance = self.env["arcs.advance"].create({
             "advance_type": "zone", "zone_id": zone.id, "amount": 500.0,

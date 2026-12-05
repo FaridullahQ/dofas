@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Donor form: the "Accounting" page. Other modules add their own group to it. -->
+    <record id="view_arcs_donor_form_accounting" model="ir.ui.view">
+        <field name="name">arcs.donor.form.accounting</field>
+        <field name="model">arcs.donor</field>
+        <field name="inherit_id" ref="arcs_donor.view_arcs_donor_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <notebook>
+                    <page name="accounting" string="Accounting"
+                          groups="arcs_base.group_finance_manager,arcs_base.group_system_admin">
+                        <field name="company_id" invisible="1"/>
+                        <group>
+                            <group string="Fund Receipts" name="accounting_receipts">
+                                <field name="bank_journal_ids" widget="many2many_tags"
+                                       options="{'no_create': True}"/>
+                                <field name="receipt_account_id" options="{'no_create': True}"/>
+                            </group>
+                        </group>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
+</odoo>

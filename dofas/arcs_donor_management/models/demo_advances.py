@@ -52,7 +52,7 @@ class ArcsDemoAdvances(models.AbstractModel):
     def _disburse(self, st, adv):
         wiz = self._as(st, "finance_manager", "arcs.advance.disbursement.wizard").with_context(
             default_advance_id=adv.id).create({
-                "advance_id": adv.id, "journal_id": st["jrn"]["bank"].id,
+                "advance_id": adv.id, "journal_id": adv.grant_id.donor_id.bank_journal_ids[0].id,
                 "reference": "DV-%s" % adv.name,
                 "attachment_ids": [(6, 0, self._wiz_attachment("Disbursement voucher.pdf").ids)]})
         wiz.action_confirm()
@@ -61,7 +61,7 @@ class ArcsDemoAdvances(models.AbstractModel):
         wiz = self._as(st, "finance_manager", "arcs.advance.settlement.wizard").with_context(
             default_advance_id=adv.id).create({
                 "advance_id": adv.id, "settlement_amount": amount or abs(adv.outstanding_amount),
-                "journal_id": st["jrn"]["bank"].id, "reference": "DEP-%s" % adv.name,
+                "journal_id": adv.grant_id.donor_id.bank_journal_ids[0].id, "reference": "DEP-%s" % adv.name,
                 "attachment_ids": [(6, 0, self._wiz_attachment("Deposit slip.pdf").ids)]})
         wiz.action_confirm()
 

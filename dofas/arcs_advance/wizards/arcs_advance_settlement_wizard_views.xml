@@ -24,7 +24,8 @@
                     </group>
                     <group string="Settlement">
                         <field name="settlement_amount"/>
-                        <field name="journal_id"/>
+                        <field name="donor_bank_journal_ids" invisible="1"/>
+                        <field name="journal_id" options="{'no_create': True}"/>
                         <field name="reference" placeholder="e.g. deposit slip / payment voucher no."/>
                     </group>
                 </group>

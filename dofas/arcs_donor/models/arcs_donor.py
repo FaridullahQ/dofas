@@ -1,4 +1,6 @@
 import re
+import unicodedata
+
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -10,13 +12,15 @@ CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-_]{1,11}$")
 class ArcsDonor(models.Model):
     _name = "arcs.donor"
     _description = "Donor"
-    _inherit = ["mail.thread"]
+    _inherit = ["mail.thread", "arcs.reference.code.mixin"]
     _order = "name"
 
     name = fields.Char(string="Donor Name", required=True, tracking=True,
                        help="Enter donor organization name")
-    code = fields.Char(string="Donor Code", required=True, copy=False, index=True,
-                       help="Unique short code identifying this donor.")
+    code = fields.Char(string="Donor Code", copy=False, index=True, readonly=True,
+                       help="Generated from the donor name: the first letter of every word "
+                            "(United Nations Development Program = UNDP). A one-word name is "
+                            "used as it is. Fixed once the donor is saved.")
     active = fields.Boolean(default=True)
     donor_type = fields.Selection(
         [("bilateral", "Bilateral"), ("multilateral", "Multilateral"),
@@ -53,11 +57,31 @@ class ArcsDonor(models.Model):
         # Active status required to be used by grants is enforced at grant level.
         return True
 
-    @api.onchange("code")
-    def _onchange_code_normalize(self):
-        """UX: tidy the code as the user types (upper-case, no surrounding spaces)."""
-        if self.code:
-            self.code = self.code.strip().upper()
+    @api.model
+    def _code_from_name(self, name):
+        """First letter of every word of the name; a single word is kept whole.
+        A taken code gets -2, -3... Names without Latin letters give DONOR."""
+        ascii_name = unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode()
+        words = re.findall(r"[A-Za-z0-9]+", ascii_name)
+        base = (words[0] if len(words) == 1 else "".join(w[0] for w in words)).upper()[:10] or "DONOR"
+        code, n = base, 1
+        while self.sudo().with_context(active_test=False).search_count([("code", "=", code)]):
+            n += 1
+            code = "%s-%d" % (base, n)
+        return code
+
+    @api.onchange("name")
+    def _onchange_name_code(self):
+        """Show the code as soon as the name is typed, while the donor is not saved yet."""
+        if not self._origin.id and self.name:
+            self.code = self._code_from_name(self.name)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("code"):
+                vals["code"] = self._code_from_name(vals.get("name"))
+        return super().create(vals_list)
 
     @api.onchange("website")
     def _onchange_website_scheme(self):

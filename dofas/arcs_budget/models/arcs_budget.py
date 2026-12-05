@@ -14,6 +14,8 @@ class ArcsBudget(models.Model):
     currency_id = fields.Many2one(related="grant_id.currency_id", store=True)
     company_id = fields.Many2one(related="grant_id.company_id", store=True)
     line_ids = fields.One2many("arcs.budget.line", "budget_id", string="Budget Lines")
+    donor_cost_account_ids = fields.Many2many(
+        related="grant_id.donor_id.cost_account_ids", string="Donor Cost Accounts", readonly=True)
     planned_total = fields.Monetary(compute="_compute_planned_total", store=True, currency_field="currency_id")
     available_total = fields.Monetary(compute="_compute_available_total", currency_field="currency_id")
     state = fields.Selection(

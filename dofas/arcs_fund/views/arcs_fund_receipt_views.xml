@@ -99,7 +99,10 @@
                             <field name="bank_voucher_ref"
                                    placeholder="e.g. 0001011046760"
                                    required="state=='draft'"/>
-                            <field name="journal_id"/>
+                            <field name="donor_bank_journal_ids" invisible="1"/>
+                            <field name="journal_id"
+                                   domain="[('id', 'in', donor_bank_journal_ids)]"
+                                   options="{'no_create': True}"/>
                             <field name="receivable_account_id"/>
                             <field name="currency_id"/>
                             <field name="exchange_rate"/>

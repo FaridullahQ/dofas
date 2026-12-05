@@ -22,7 +22,8 @@
                         <field name="employee_code" readonly="1" invisible="not employee_code"/>
                     </group>
                     <group string="Disbursement">
-                        <field name="journal_id"/>
+                        <field name="donor_bank_journal_ids" invisible="1"/>
+                        <field name="journal_id" options="{'no_create': True}"/>
                         <field name="bank_withdrawal_date"/>
                         <field name="reference" placeholder="e.g. cash voucher / receipt no."/>
                     </group>

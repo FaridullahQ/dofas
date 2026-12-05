@@ -4,17 +4,20 @@ from odoo.tools import float_compare
 
 import re
 
-CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-_/]{1,23}$")
+CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-_/]{1,39}$")
 
 
 class ArcsActivity(models.Model):
     _name = "arcs.activity"
     _description = "Activity"
-    _inherit = ["arcs.approval.mixin", "mail.thread"]
+    _inherit = ["arcs.approval.mixin", "mail.thread", "arcs.reference.code.mixin"]
     _order = "date_start, id"
 
     name = fields.Char(required=True, tracking=True)
-    code = fields.Char(copy=False, index=True)
+    code = fields.Char(
+        copy=False, index=True, readonly=True,
+        help="Generated automatically when the activity is first saved: <project code>-A01, "
+             "-A02... It never changes afterwards, even if the activity is moved.")
     project_id = fields.Many2one("arcs.project", required=True, ondelete="cascade", index=True)
     component_id = fields.Many2one("arcs.project.component", string="Component",
                                    domain="[('project_id','=',project_id)]")
@@ -40,7 +43,7 @@ class ArcsActivity(models.Model):
     expected_beneficiaries = fields.Integer()
     state = fields.Selection(
         [("draft", "Draft"), ("submitted", "Submitted"), ("approved", "Approved"),
-         ("implemented", "Implemented"), ("closed", "Closed")],
+         ("implemented", "In Progress"), ("closed", "Closed")],
         default="draft", required=True, tracking=True, copy=False)
 
     @api.constrains("date_start", "date_end", "project_id")
@@ -114,10 +117,29 @@ class ArcsActivity(models.Model):
         self.invalidate_recordset(["committed_amount", "actual_amount", "available_amount"])
         return self.available_amount
 
-    @api.onchange("code")
-    def _onchange_code_upper(self):
-        if self.code:
-            self.code = self.code.strip().upper()
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("code") and vals.get("project_id"):
+                vals["code"] = self._next_activity_code(self.env["arcs.project"].browse(vals["project_id"]))
+        return super().create(vals_list)
+
+    @api.model
+    def _next_activity_code(self, project):
+        """<project code>-A01, -A02... counted per project."""
+        if not project.code:
+            return False
+        seq_code = "arcs.activity.project.%s" % project.id
+        Seq = self.env["ir.sequence"].sudo()
+        seq = Seq.search([("code", "=", seq_code)], limit=1) or Seq.create({
+            "name": "Activity Code %s" % project.code, "code": seq_code,
+            "prefix": "", "padding": 2, "company_id": False})
+        taken = set(self.sudo().with_context(active_test=False).search(
+            [("project_id", "=", project.id)]).mapped("code"))
+        while True:
+            code = "%s-A%s" % (project.code, seq.next_by_id())
+            if code not in taken:
+                return code
 
     @api.onchange("project_id")
     def _onchange_project_id(self):
@@ -131,7 +153,7 @@ class ArcsActivity(models.Model):
             if not CODE_RE.match(a.code.strip()):
                 raise ValidationError(_(
                     "Invalid activity code '%(code)s'.\n\n"
-                    "Use 2-24 characters - letters, digits, dash, underscore or slash - "
+                    "Use 2-40 characters - letters, digits, dash, underscore or slash - "
                     "starting with a letter or digit.", code=a.code))
 
     @api.constrains("planned_cost", "expected_beneficiaries")
@@ -154,7 +176,7 @@ class ArcsActivity(models.Model):
     def action_implement(self):
         for a in self:
             if a.state != "approved":
-                raise UserError(_("Only approved activities can be implemented."))
+                raise UserError(_("Only approved activities can be started."))
         return self._transition("implemented", "implement")
 
     def action_close(self):

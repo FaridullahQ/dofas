@@ -11,6 +11,7 @@
                   decoration-success="state=='active'">
                 <field name="active" column_invisible="1"/>
                 <field name="code"/>
+                <field name="reference_code" optional="show"/>
                 <field name="name"/>
                 <field name="grant_id" optional="hide"/>
                 <field name="date_start" optional="show"/>
@@ -54,8 +55,9 @@
                             <field name="name" placeholder="e.g. Health Program"/>
                         </h1>
                         <h3 class="text-muted mt-0">
-                            <field name="code" class="oe_inline" placeholder="e.g. HEALTH"/>
+                            <field name="code" class="oe_inline" />
                         </h3>
+                        <div><field name="reference_code" placeholder="Reference Code (optional, your own code)"/></div>
                     </div>
                     <group>
                         <group string="Ownership">
@@ -87,6 +89,7 @@
                               decoration-success="state=='active'">
                             <field name="active" column_invisible="1"/>
                             <field name="code"/>
+                            <field name="reference_code" optional="show"/>
                             <field name="name"/>
                             <field name="grant_id"/>
                             <field name="date_start" optional="show"/>
@@ -109,8 +112,9 @@
         <field name="model">arcs.program</field>
         <field name="arch" type="xml">
             <search string="Search Programs">
-                <field name="name" string="Program" filter_domain="['|',('name','ilike',self),('code','ilike',self)]"/>
+                <field name="name" string="Program" filter_domain="['|','|',('name','ilike',self),('code','ilike',self),('reference_code','ilike',self)]"/>
                 <field name="code"/>
+                <field name="reference_code"/>
                 <field name="manager_id"/>
                 <field name="grant_id"/>
                 <separator/>
@@ -155,6 +159,7 @@
                   decoration-success="state=='active'">
                 <field name="active" column_invisible="1"/>
                 <field name="code"/>
+                <field name="reference_code" optional="show"/>
                 <field name="name"/>
                 <field name="program_id" optional="show"/>
                 <field name="grant_id"/>
@@ -206,8 +211,9 @@
                             <field name="name" placeholder="e.g. Primary Healthcare 2026"/>
                         </h1>
                         <h3 class="text-muted mt-0">
-                            <field name="code" class="oe_inline" placeholder="e.g. HEALTH-001"/>
+                            <field name="code" class="oe_inline" />
                         </h3>
+                        <div><field name="reference_code" placeholder="Reference Code (optional, your own code)"/></div>
                     </div>
                     <group>
                         <group string="Classification">
@@ -267,8 +273,9 @@
         <field name="model">arcs.project</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" string="Project" filter_domain="['|',('name','ilike',self),('code','ilike',self)]"/>
+                <field name="name" string="Project" filter_domain="['|','|',('name','ilike',self),('code','ilike',self),('reference_code','ilike',self)]"/>
                 <field name="code"/>
+                <field name="reference_code"/>
                 <field name="program_id"/>
                 <field name="grant_id"/>
                 <field name="manager_id"/>
@@ -310,6 +317,7 @@
                   decoration-info="state=='draft'" decoration-warning="state=='submitted'"
                   decoration-success="state in ('approved','implemented')" decoration-muted="state=='closed'">
                 <field name="code" optional="hide"/>
+                <field name="reference_code" optional="show"/>
                 <field name="name"/>
                 <field name="project_id"/>
                 <field name="component_id" optional="hide"/>
@@ -335,9 +343,9 @@
                     <button name="action_approve" string="Approve" type="object" class="oe_highlight"
                             invisible="state!='submitted'"
                             confirm="Approving this activity will commit its planned cost against the selected budget line. Do you want to continue?"/>
-                    <button name="action_implement" string="Implement" type="object"
+                    <button name="action_implement" string="Start" type="object"
                             invisible="state!='approved'"
-                            confirm="Marking this activity as implemented indicates execution has started and may restrict further changes to its plan. Do you want to continue?"/>
+                            confirm="Starting this activity means execution has begun and may restrict further changes to its plan. Do you want to continue?"/>
                     <button name="action_close" string="Close" type="object"
                             invisible="state!='implemented'"
                             confirm="Closing this activity will finalize it and prevent further changes. Do you want to continue?"/>
@@ -360,8 +368,9 @@
                             <field name="name" placeholder="e.g. Community vaccination drive"/>
                         </h1>
                         <h3 class="text-muted mt-0">
-                            <field name="code" class="oe_inline" placeholder="optional code"/>
+                            <field name="code" class="oe_inline" />
                         </h3>
+                        <div><field name="reference_code" placeholder="Reference Code (optional, your own code)"/></div>
                     </div>
                     <group>
                         <group string="Linkage">
@@ -389,7 +398,10 @@
                     <separator string="Expected outputs"/>
                     <field name="expected_outputs" nolabel="1" placeholder="What this activity will deliver…"/>
                 </sheet>
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
             </form>
         </field>
     </record>
@@ -398,7 +410,7 @@
         <field name="model">arcs.activity</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" string="Activity" filter_domain="['|',('name','ilike',self),('code','ilike',self)]"/>
+                <field name="name" string="Activity" filter_domain="['|','|',('name','ilike',self),('code','ilike',self),('reference_code','ilike',self)]"/>
                 <field name="project_id"/>
                 <field name="component_id"/>
                 <field name="state"/>
@@ -406,7 +418,7 @@
                 <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
                 <filter name="submitted" string="Submitted" domain="[('state','=','submitted')]"/>
                 <filter name="approved" string="Approved" domain="[('state','=','approved')]"/>
-                <filter name="implemented" string="Implemented" domain="[('state','=','implemented')]"/>
+                <filter name="implemented" string="In Progress" domain="[('state','=','implemented')]"/>
                 <group expand="0" string="Group By">
                     <filter name="g_project" string="Project" context="{'group_by':'project_id'}"/>
                     <filter name="g_comp" string="Component" context="{'group_by':'component_id'}"/>

@@ -88,7 +88,7 @@ class ArcsDemoFundingModels(models.AbstractModel):
                 key_g = "sida" if m.grant_id == sida else "danida"
                 c.write({"split_line_ids": [(0, 0, {
                     "member_id": m.id, "allocation_pct": override or m.allocation_pct,
-                    "budget_line_id": line[key_g].id, "account_id": st["acc"]["operating"].id})]})
+                    "budget_line_id": line[key_g].id, "account_id": self._cost_acc(st, m.grant_id.donor_id, "operating").id})]})
             st["shared"][key] = c
             return c
 

@@ -1,6 +1,6 @@
 {
     "name": "ARCS Donor Mgmt - Advances & Liquidation",
-    "version": "17.0.1.12.1",
+    "version": "17.0.1.13.0",
     "summary": "Region/employee cash advances with a mandatory Lock (accrual, holder debited) "
                "step before real-journal disbursement and settlement (return or "
                "reimbursement), liquidation, and outstanding tracking by employee/department/position.",
@@ -34,7 +34,7 @@
         "views/arcs_advance_views.xml",
         "views/arcs_advance_liquidation_views.xml",
         "views/hr_employee_views.xml",
-        "views/res_config_settings_views.xml",
+        "views/arcs_donor_views.xml",
         "views/menus.xml",
         "report/advance_summary_report.xml",
         "wizards/arcs_advance_settlement_wizard_views.xml",

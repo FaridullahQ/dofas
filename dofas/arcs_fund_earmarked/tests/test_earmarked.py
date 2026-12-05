@@ -21,13 +21,12 @@ class TestArcsEarmarked(TransactionCase):
             {"name": "Clearing EM", "code": "ARCSEM200", "account_type": "liability_current"})
         cls.exp_journal = cls.env["account.journal"].create(
             {"name": "ARCS EM", "type": "general", "code": "ARCSEMX", "company_id": cls.company.id})
-        cls.company.arcs_expense_journal_id = cls.exp_journal
-        cls.company.arcs_expense_clearing_account_id = cls.clearing
         # Deliberately left OFF - proves Earmarked enforcement doesn't depend on it.
         cls.company.arcs_enforce_program_ceilings = False
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "GFATM", "code": "GFATM-EM", "donor_type": "multilateral"})
+        cls.donor.write({"expense_journal_id": cls.exp_journal.id, "expense_clearing_account_id": cls.clearing.id})
 
     def _grant(self, funding_model="earmarked", amount=10000.0):
         return self.env["arcs.grant"].create({

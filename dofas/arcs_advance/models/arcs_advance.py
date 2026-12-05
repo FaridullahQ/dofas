@@ -121,10 +121,11 @@ class ArcsAdvance(models.Model):
         help="External reference such as a payment voucher number, cheque number, or "
              "bank transfer reference. Used for reconciliation and audit trail purposes.",
     )
+    donor_bank_journal_ids = fields.Many2many(related="grant_id.donor_id.bank_journal_ids")
     disbursement_journal_id = fields.Many2one(
         "account.journal",
         string="Bank/Cash Journal",
-        domain="[('type', 'in', ('bank', 'cash'))]",
+        domain="[('id', 'in', donor_bank_journal_ids)]",
         tracking=True,
         help="The bank or cash journal this advance is intended to be paid out through. "
              "Shown on the printed Advance Summary so the reviewer/signer can see exactly "
@@ -407,6 +408,12 @@ class ArcsAdvance(models.Model):
 
     # ── Sequence ──────────────────────────────────────────────────────────────
 
+    @api.onchange("grant_id")
+    def _onchange_grant_id_bank_journal(self):
+        journals = self.grant_id.donor_id.bank_journal_ids
+        if journals and self.disbursement_journal_id not in journals:
+            self.disbursement_journal_id = journals[0]
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -414,6 +421,11 @@ class ArcsAdvance(models.Model):
                 vals["name"] = (
                     self.env["ir.sequence"].next_by_code("arcs.advance") or _("New")
                 )
+            # the donor's own bank journal is proposed automatically
+            if vals.get("grant_id") and not vals.get("disbursement_journal_id"):
+                journals = self.env["arcs.grant"].browse(vals["grant_id"]).donor_id.bank_journal_ids
+                if journals:
+                    vals["disbursement_journal_id"] = journals[0].id
             # Auto-fill holder/partner from employee if not provided
             if vals.get("employee_id") and not vals.get("holder_user_id"):
                 employee = self.env["hr.employee"].browse(vals["employee_id"])
@@ -512,7 +524,7 @@ class ArcsAdvance(models.Model):
                     "moves."))
             if journal_id:
                 a.move_id = a._create_issue_move(journal_id=journal_id).id
-            elif a.company_id.arcs_advance_book:
+            elif a.grant_id.donor_id.advance_book:
                 a.move_id = a._create_issue_move().id
         return self._transition("issued", "issue")
 
@@ -599,15 +611,8 @@ class ArcsAdvance(models.Model):
         real cash journal is involved yet, nothing has been paid out)."""
         self.ensure_one()
         c = self.company_id
-        adv = c.arcs_advance_account_id
-        payable = c.arcs_advance_payable_account_id
-        journal = c.arcs_advance_journal_id
-        if not adv or not payable or not journal:
-            raise UserError(_(
-                "Please configure the Advance Journal, the Advance (Receivable) "
-                "Account, and the Advances Payable / Clearing Account under "
-                "Settings → ARCS Configuration before locking advances."
-            ))
+        journal, adv, payable = self.grant_id.donor_id._advance_accounting(
+            "journal", "account", "payable_account")
         amount = self._company_amount(self.amount)
         ref = _("Advance locked (accrual): %s") % self.name
         analytic = self._advance_analytic_distribution()
@@ -651,12 +656,8 @@ class ArcsAdvance(models.Model):
         separately-timestamped moves."""
         self.ensure_one()
         c = self.company_id
-        payable = c.arcs_advance_payable_account_id
-        if not payable:
-            raise UserError(_(
-                "Please configure the Advances Payable / Clearing Account under "
-                "Settings → ARCS Configuration before disbursing advances."
-            ))
+        donor = self.grant_id.donor_id
+        payable = donor._advance_accounting("payable_account")
         if journal_id:
             # Explicit real disbursement: use the chosen journal's own
             # default account for the cash leg, so this entry actually
@@ -668,13 +669,7 @@ class ArcsAdvance(models.Model):
                 raise UserError(_(
                     "The journal '%s' has no default account set.") % journal.name)
         else:
-            journal = c.arcs_advance_journal_id
-            cash = c.arcs_advance_cash_account_id
-            if not journal or not cash:
-                raise UserError(_(
-                    "Please configure the Advance Journal and Advance Cash/Bank Account "
-                    "under Settings → ARCS Configuration before issuing advances."
-                ))
+            journal, cash = donor._advance_accounting("journal", "cash_account")
         amount = self._company_amount(self.amount)
         ref = _("Advance disbursed: %s") % self.name
         analytic = self._advance_analytic_distribution()
@@ -816,9 +811,10 @@ class ArcsAdvance(models.Model):
         self.ensure_one()
         if self.move_id:
             return super()._voucher_lines()
-        payable = self.company_id.arcs_advance_payable_account_id
-        cash = self.disbursement_account_id or self.company_id.arcs_advance_cash_account_id
-        journal = self.disbursement_journal_id or self.company_id.arcs_advance_journal_id
+        donor = self.grant_id.donor_id
+        payable = donor.advance_payable_account_id
+        cash = self.disbursement_account_id or donor.advance_cash_account_id
+        journal = self.disbursement_journal_id or donor.advance_journal_id
         return [
             {"account": payable.display_name if payable else _("Advances Payable / Clearing - not configured"),
              "description": _("Advance to %(who)s: %(name)s") % {

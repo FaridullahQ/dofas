@@ -11,6 +11,7 @@
                   decoration-bf="donor_type == 'government'">
                 <field name="active" column_invisible="1"/>
                 <field name="code"/>
+                <field name="reference_code" optional="show"/>
                 <field name="name"/>
                 <field name="donor_type" widget="badge"
                        decoration-info="donor_type in ('multilateral','bilateral')"
@@ -42,12 +43,13 @@
                         <label for="name"/>
                         <h1><field name="name" placeholder="e.g. United Nations Development Programme"/></h1>
                         <h3 class="text-muted mt-0">
-                            <field name="code" class="oe_inline" placeholder="e.g. UNDP"/>
+                            <field name="code" class="oe_inline"/>
                         </h3>
                     </div>
                     <!-- Step 1: identify the donor -->
                     <group>
                         <group string="Identification">
+                            <field name="reference_code" placeholder="Your own donor code (optional)"/>
                             <field name="donor_type"
                                    help="Category of the funding organization. It influences the default reporting expectations."/>
                             <field name="partner_id"
@@ -87,8 +89,9 @@
         <field name="arch" type="xml">
             <search>
                 <field name="name" string="Donor"
-                       filter_domain="['|','|',('name','ilike',self),('code','ilike',self),('email','ilike',self)]"/>
+                       filter_domain="['|','|','|',('name','ilike',self),('code','ilike',self),('reference_code','ilike',self),('email','ilike',self)]"/>
                 <field name="code"/>
+                <field name="reference_code"/>
                 <field name="country_id"/>
                 <field name="donor_type"/>
                 <field name="currency_id"/>

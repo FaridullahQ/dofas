@@ -44,9 +44,10 @@ class ArcsAdvanceSettlementWizard(models.TransientModel):
         string="Amount", currency_field="currency_id", required=True,
         help="Defaults to the full Outstanding balance; reduce it for a partial "
              "settlement (any remainder stays Outstanding for a later settlement).")
+    donor_bank_journal_ids = fields.Many2many(related="advance_id.donor_bank_journal_ids")
     journal_id = fields.Many2one(
         "account.journal", string="Bank/Cash Journal", required=True,
-        domain="[('type', 'in', ('bank', 'cash'))]",
+        domain="[('id', 'in', donor_bank_journal_ids)]",
         help="The journal the cash actually moves through.")
     reference = fields.Char(
         string="Slip / Voucher Reference",
@@ -126,11 +127,7 @@ class ArcsAdvanceSettlementWizard(models.TransientModel):
         self.ensure_one()
         advance = self.advance_id
         company = advance.company_id
-        adv_account = company.arcs_advance_account_id
-        if not adv_account:
-            raise UserError(_(
-                "Configure the Advance (Receivable) Account under Settings → ARCS "
-                "Configuration before settling advances."))
+        adv_account = advance.grant_id.donor_id._advance_accounting("account")
         cash_account = self.journal_id.default_account_id
         if not cash_account:
             raise UserError(_(

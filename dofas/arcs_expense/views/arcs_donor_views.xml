@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcs_donor_form_expense_accounting" model="ir.ui.view">
+        <field name="name">arcs.donor.form.expense.accounting</field>
+        <field name="model">arcs.donor</field>
+        <field name="inherit_id" ref="arcs_fund.view_arcs_donor_form_accounting"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='accounting']/group" position="inside">
+                <group string="Expenses" name="accounting_expense">
+                    <field name="expense_journal_id" options="{'no_create': True}"/>
+                    <field name="expense_clearing_account_id" options="{'no_create': True}"/>
+                    <field name="cost_account_ids" widget="many2many_tags" options="{'no_create': True}"
+                           placeholder="Expense accounts of this donor"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -19,17 +19,17 @@ class TestArcsSpendRequestEmployeeAdvance(TransactionCase):
             {"name": "Advances to Staff", "code": "ARCSREQADV120", "account_type": "asset_current"})
         cls.payable_account = cls.env["account.account"].create(
             {"name": "Advances Payable", "code": "ARCSREQADV220", "account_type": "liability_current"})
-        cls.company.write({
-            "arcs_advance_journal_id": cls.env["account.journal"].search(
-                [("type", "=", "general")], limit=1).id,
-            "arcs_advance_account_id": cls.adv_account.id,
-            "arcs_advance_payable_account_id": cls.payable_account.id,
-            "arcs_expense_clearing_account_id": cls.adv_account.id,
-        })
         cls.cash_journal = cls.env["account.journal"].search([("type", "=", "cash")], limit=1)
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "UNDP", "code": "UNDP-REQADV", "donor_type": "multilateral"})
+        cls.donor.write({
+            "advance_journal_id": cls.env["account.journal"].search(
+                [("type", "=", "general")], limit=1).id,
+            "advance_account_id": cls.adv_account.id,
+            "advance_payable_account_id": cls.payable_account.id,
+            "expense_clearing_account_id": cls.adv_account.id,
+        })
         cls.grant = cls.env["arcs.grant"].create({
             "name": "Health", "grant_number": "GR-REQADV-1", "donor_id": cls.donor.id,
             "currency_id": cls.company.currency_id.id, "funding_model": "grant_based",

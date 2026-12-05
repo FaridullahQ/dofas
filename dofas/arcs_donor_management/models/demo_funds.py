@@ -13,8 +13,6 @@ class ArcsDemoFunds(models.AbstractModel):
         vals = {
             "grant_id": grant.id, "amount": amount, "installment": installment,
             "received_date": st["today"] - timedelta(days=days_ago),
-            "journal_id": st["jrn"]["bank"].id,
-            "receivable_account_id": st["acc"]["donor_source"].id,
             "amount_percentage": amount / grant.approved_amount,
             "purpose": "Funds for %s" % grant.name,
         }

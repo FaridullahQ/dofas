@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_arcs_donor_form_advance_accounting" model="ir.ui.view">
+        <field name="name">arcs.donor.form.advance.accounting</field>
+        <field name="model">arcs.donor</field>
+        <field name="inherit_id" ref="arcs_fund.view_arcs_donor_form_accounting"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='accounting']/group" position="inside">
+                <group string="Advances" name="accounting_advance">
+                    <field name="advance_book"/>
+                    <field name="advance_journal_id" options="{'no_create': True}"/>
+                    <field name="advance_account_id" options="{'no_create': True}"/>
+                    <field name="advance_payable_account_id" options="{'no_create': True}"/>
+                    <field name="advance_cash_account_id" options="{'no_create': True}"/>
+                    <field name="advance_clearing_account_id" options="{'no_create': True}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

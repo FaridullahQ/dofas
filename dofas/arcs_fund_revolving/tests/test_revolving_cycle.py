@@ -25,17 +25,16 @@ class TestArcsRevolvingCycle(TransactionCase):
             {"name": "Clearing RF", "code": "ARCSRF200", "account_type": "liability_current"})
         cls.exp_journal = cls.env["account.journal"].create(
             {"name": "ARCS RF", "type": "general", "code": "ARCSRFX", "company_id": cls.company.id})
-        cls.company.arcs_expense_journal_id = cls.exp_journal
-        cls.company.arcs_expense_clearing_account_id = cls.clearing
 
         cls.bank_journal = cls.env["account.journal"].create(
-            {"name": "ARCS RF Bank", "type": "bank", "code": "ARCSRFB", "company_id": cls.company.id})
+            {"name": "ARCS RF Bank", "type": "bank", "code": "RFBNK", "company_id": cls.company.id})
         cls.income_acc = cls.env["account.account"].create({
             "name": "Donor Income RF", "code": "ARCSRF100",
             "account_type": "asset_cash"})
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "UNDP", "code": "UNDP-RF", "donor_type": "multilateral"})
+        cls.donor.write({"expense_journal_id": cls.exp_journal.id, "expense_clearing_account_id": cls.clearing.id})
         cls.grant = cls.env["arcs.grant"].create({
             "name": "Health RF", "grant_number": "GR-RF-1", "donor_id": cls.donor.id,
             "currency_id": cls.company.currency_id.id, "funding_model": "revolving_fund",

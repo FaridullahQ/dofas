@@ -9,12 +9,12 @@ CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9\-_/]{1,23}$")
 class ArcsProject(models.Model):
     _name = "arcs.project"
     _description = "Project"
-    _inherit = ["mail.thread", "arcs.reason.action.mixin"]
+    _inherit = ["mail.thread", "arcs.reason.action.mixin", "arcs.reference.code.mixin"]
     _order = "code"
 
     name = fields.Char(required=True, tracking=True)
-    code = fields.Char(string="Project Code", required=True, copy=False, index=True,
-                       help="Example: HEALTH-001")
+    code = fields.Char(string="Project Code", copy=False, index=True, readonly=True,
+                       help="Generated automatically when the project is first saved (PRJ-0001). It never changes afterwards.")
     program_id = fields.Many2one("arcs.program", string="Program")
     grant_id = fields.Many2one("arcs.grant", string="Grant", required=True, tracking=True)
     company_id = fields.Many2one(related="grant_id.company_id", store=True)
@@ -45,6 +45,16 @@ class ArcsProject(models.Model):
     component_ids = fields.One2many("arcs.project.component", "project_id", string="Components")
     activity_ids = fields.One2many("arcs.activity", "project_id", string="Activities")
     active = fields.Boolean(default=True)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("code"):
+                code = self.env["ir.sequence"].next_by_code("arcs.project")
+                while self.sudo().with_context(active_test=False).search_count([("code", "=", code)]):
+                    code = self.env["ir.sequence"].next_by_code("arcs.project")  # already used by a hand-typed code
+                vals["code"] = code
+        return super().create(vals_list)
 
     _sql_constraints = [("code_uniq", "unique(code, company_id)",
                          "The Project Code must be unique per company.")]
@@ -117,11 +127,6 @@ class ArcsProject(models.Model):
             "view_mode": "form",
             "target": "current",
         }
-
-    @api.onchange("code")
-    def _onchange_code_upper(self):
-        if self.code:
-            self.code = self.code.strip().upper()
 
     @api.onchange("program_id")
     def _onchange_program_id(self):

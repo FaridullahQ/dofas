@@ -15,7 +15,7 @@ class ArcsDemoExpenses(models.AbstractModel):
             "grant_id": st["grants"][gkey].id,
             "budget_line_id": self._line(st, gkey, line).id,
             "amount": amount, "date": st["today"] - timedelta(days=days_ago),
-            "account_id": st["acc"][account].id,
+            "account_id": self._cost_acc(st, st["grants"][gkey].donor_id, account).id,
             "partner_id": st["vendors"][partner].id if partner else False,
             "zone_id": st["zones"]["kabul"].id,
             "department_id": st["depts"]["health"].id,

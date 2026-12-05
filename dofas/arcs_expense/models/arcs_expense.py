@@ -28,6 +28,10 @@ class ArcsExpense(models.Model):
                              help="Enter expense amount in the grant currency.")
     account_id = fields.Many2one("account.account", string="Expense Account",
                                  help="Must be one of the budget line cost accounts.")
+    budget_line_account_ids = fields.Many2many(
+        related="budget_line_id.account_ids", string="Budget Line Cost Accounts", readonly=True)
+    donor_cost_account_ids = fields.Many2many(
+        related="grant_id.donor_id.cost_account_ids", string="Donor Cost Accounts", readonly=True)
     commitment_id = fields.Many2one("arcs.commitment", readonly=True, copy=False)
     move_id = fields.Many2one("account.move", string="Journal Entry", readonly=True, copy=False)
     state = fields.Selection(
@@ -84,12 +88,8 @@ class ArcsExpense(models.Model):
                 raise UserError(_("Only submitted expenses can be approved."))
             if e.grant_id.state != "active":
                 raise UserError(_("Expenses can only be approved against an active grant."))
-            # Optional cash-availability check (advance-model donors).
-            if e.grant_id.enforce_cash_availability:
-                if float_compare(e.amount, e.grant_id.available_cash(),
-                                 precision_rounding=e.currency_id.rounding) > 0:
-                    raise UserError(_(
-                        "Insufficient funds received for this grant to cover the expense."))
+            # Cash-availability check (when the grant enforces it).
+            e._check_cash_available()
             # Funding-model-specific extension point (e.g. a Revolving Fund
             # cycle's per-tranche cash guard). No-op unless a funding-model
             # add-on module overrides it for this grant's funding_model.
@@ -103,10 +103,29 @@ class ArcsExpense(models.Model):
         for e in self:
             if e.state != "approved":
                 raise UserError(_("Only approved expenses can be posted."))
+            # Checked again at posting: other expenses may have been posted
+            # since this one was approved.
+            e._check_cash_available()
             e.move_id = e._create_actual_move().id
             if e.commitment_id:
                 e.commitment_id.action_consume()
         return self._transition("posted", "post")
+
+    def _check_cash_available(self):
+        """Hard stop: funds received - expenses already posted must cover this expense."""
+        self.ensure_one()
+        grant = self.grant_id
+        if not grant.enforce_cash_availability:
+            return
+        received = grant.received_total
+        spent = grant.posted_spent_total()
+        available = received - spent
+        if float_compare(self.amount, available, precision_rounding=self.currency_id.rounding) > 0:
+            raise UserError(_(
+                "Insufficient funds received for grant '%(g)s'.\n"
+                "Received %(r).2f - already spent (posted) %(s).2f = available %(a).2f; "
+                "this expense: %(e).2f.\nRecord the donor's receipt first.",
+                g=grant.display_name, r=received, s=spent, a=available, e=self.amount))
 
     def action_reject(self, reason=False):
         self._release()
@@ -133,21 +152,13 @@ class ArcsExpense(models.Model):
         return self.amount
 
     def _get_journal(self):
-        j = self.company_id.arcs_expense_journal_id
-        if not j:
-            j = self.env["account.journal"].search(
-                [("type", "=", "general"), ("company_id", "=", self.company_id.id)], limit=1)
-        if not j:
-            raise UserError(_("Configure an Expense Journal in ARCS Settings."))
-        return j
+        return self.grant_id.donor_id._expense_accounting()[0]
 
     def _create_actual_move(self):
         self.ensure_one()
         if not self.account_id:
             raise UserError(_("An expense account is required before posting."))
-        clearing = self.company_id.arcs_expense_clearing_account_id
-        if not clearing:
-            raise UserError(_("Configure an Expense Clearing Account in ARCS Settings."))
+        clearing = self.grant_id.donor_id._expense_accounting()[1]
         analytic = self.budget_line_id.analytic_account_id
         if not analytic:
             raise UserError(_("The grant has no analytic account."))

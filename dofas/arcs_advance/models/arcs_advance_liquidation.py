@@ -300,7 +300,7 @@ class ArcsAdvanceLiquidation(models.Model):
         for liq in self:
             if liq.state != "approved":
                 raise UserError(_("Only approved liquidations can be posted."))
-            if liq.advance_id.company_id.arcs_advance_book:
+            if liq.advance_id.grant_id.donor_id.advance_book:
                 liq.move_id = liq._create_liquidation_move().id
         return self._transition("posted", "post")
 
@@ -331,14 +331,8 @@ class ArcsAdvanceLiquidation(models.Model):
         """
         self.ensure_one()
         c = self.company_id
-        journal = c.arcs_advance_journal_id
-        adv_account = c.arcs_advance_account_id
-        clearing = c.arcs_advance_clearing_account_id
-        if not journal or not adv_account or not clearing:
-            raise UserError(_(
-                "Please configure the Advance Journal, Advance Account, and Clearing Account "
-                "under Settings → ARCS Configuration before posting liquidations."
-            ))
+        journal, adv_account, clearing = self.advance_id.grant_id.donor_id._advance_accounting(
+            "journal", "account", "clearing_account")
         amount = self.advance_id._company_amount(self.amount)
         ref = _("Liquidation: %s — Advance: %s") % (self.name, self.advance_id.name)
         partner = self.partner_id or self.advance_id.partner_id

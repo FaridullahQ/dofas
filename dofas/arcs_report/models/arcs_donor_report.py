@@ -44,14 +44,9 @@ class ArcsDonorReport(models.Model):
             r.is_overdue = bool(r.due_date and r.due_date < today and r.state != "approved")
 
     def _compute_totals(self):
-        AAL = self.env["account.analytic.line"]
         for r in self:
-            total = 0.0
-            if r.grant_id.analytic_account_id:
-                rows = AAL._read_group(
-                    [("account_id", "=", r.grant_id.analytic_account_id.id)], [], ["amount:sum"])
-                total = -(rows[0][0] if rows and rows[0][0] else 0.0)
-            r.total_actual = total
+            grant = r.grant_id
+            r.total_actual = grant.posted_spent_total() if grant and hasattr(grant, "posted_spent_total") else 0.0
 
     @api.onchange("grant_id", "report_type")
     def _onchange_pick_template(self):

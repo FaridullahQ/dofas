@@ -53,7 +53,7 @@ TRACKED_MODELS = [
     "arcs.multi.donor.shared.cost.line",
     "account.move", "hr.department", "hr.employee", "res.partner",
     "res.users", "account.analytic.account", "ir.attachment",
-    "product.product", "product.template", "stock.location",
+    "product.product", "product.template", "product.category", "stock.location",
     "stock.picking", "stock.move", "stock.move.line",
     "stock.quant", "stock.lot",
     "account.account", "account.journal", "account.analytic.plan",

@@ -20,6 +20,16 @@ ROLES = [
     ("executive_director", "arcs_base.group_executive_director", "Executive Director", "executive.director"),
 ]
 LOGIN_DOMAIN = "dofas.demo"
+# budget category key -> (account code base, name): every donor gets its own copy of each
+COST_ACCOUNTS = [
+    ("salaries", "60010", "Salaries and Wages"),
+    ("vaccines", "60020", "Vaccines and Medical Supplies"),
+    ("training", "60030", "Training Costs"),
+    ("travel", "60040", "Field Travel"),
+    ("admin", "60050", "Administration"),
+    ("operating", "60060", "Operating Costs"),
+    ("equipment", "60070", "Equipment and Assets Purchased"),
+]
 
 
 class ArcsDemoSetup(models.AbstractModel):
@@ -63,12 +73,70 @@ class ArcsDemoSetup(models.AbstractModel):
             data[str(company.id)] = sorted(set(data[str(company.id)]) | set(todo))
             param.set_param(PARAM_PREV, json.dumps(data))
 
+    # ---------------------------------------------------- per-donor accounting
+    def _cost_acc(self, st, donor, key):
+        """The cost account of ``donor`` for one budget category."""
+        return st["cost"][(donor.id, key)]
+
+    def _donor_accounting(self, st, donor, idx):
+        """Give one donor its OWN journals, accounts and stock locations, as the
+        real set-up works: nothing is shared between donors."""
+        code = donor.code
+        k = "%s_" % donor.code.lower().replace("-", "_")
+        acc = lambda key, base, name, atype: self._account(  # noqa: E731
+            st, k + key, "%s%d" % (base, idx), "%s - %s" % (name, code), atype)
+        jrn = lambda key, jcode, name, jtype, **kw: self._journal(  # noqa: E731
+            st, k + key, "%s%d" % (jcode, idx), "%s - %s" % (name, code), jtype, **kw)
+        bank_acc = acc("bank", "10110", "Bank", "asset_cash")
+        cost_accounts = self.env["account.account"]
+        for ckey, cbase, cname in COST_ACCOUNTS:
+            cacc = acc("cost_" + ckey, cbase, cname, "expense")
+            st["cost"][(donor.id, ckey)] = cacc
+            cost_accounts |= cacc
+        vals = {
+            "cost_account_ids": [(6, 0, cost_accounts.ids)],
+            "bank_journal_ids": [(6, 0, [jrn("bank", "ABK", "Bank", "bank",
+                                              default_account_id=bank_acc.id).id])],
+            "receipt_account_id": acc("source", "10190", "Donor Funds Source", "asset_cash").id,
+            "expense_journal_id": jrn("expense", "AEX", "Expenses", "general").id,
+            "expense_clearing_account_id": acc("clearing", "21010", "Expense Clearing", "liability_current").id,
+            "advance_book": True,
+            "advance_journal_id": jrn("advance", "AAD", "Advances", "general").id,
+            "advance_account_id": acc("adv_rec", "13010", "Staff Advances Receivable", "asset_current").id,
+            "advance_payable_account_id": acc("adv_pay", "21020", "Advances Payable (Clearing)", "liability_current").id,
+            "advance_cash_account_id": acc("adv_cash", "10120", "Advance Cash", "asset_cash").id,
+            "advance_clearing_account_id": acc("adv_clr", "13020", "Advance Clearing", "asset_current").id,
+            "asset_book_disposal": True,
+            "asset_disposal_journal_id": jrn("disposal", "ADS", "Asset Disposal", "general").id,
+            "asset_disposal_income_account_id": acc("disp_inc", "49010", "Disposal Proceeds", "income").id,
+            "asset_disposal_loss_account_id": acc("disp_loss", "69010", "Disposal Write-off", "expense").id,
+        }
+        wh = self.env["stock.warehouse"].sudo().search([("company_id", "=", st["company"].id)], limit=1)
+        if wh:
+            Loc = self.env["stock.location"].sudo()
+            company_id = st["company"].id
+            store, custody = (
+                self._tag("loc_%s%s" % (k, key), Loc.create({
+                    "name": "%s - %s" % (label, code), "usage": "internal",
+                    "location_id": wh.lot_stock_id.id, "company_id": company_id}))
+                for key, label in (("store", "Store"), ("custody", "In Use"))
+            )
+            loss = self._tag("loc_%sloss" % k, Loc.create({
+                "name": "Disposal - %s" % code, "usage": "inventory", "company_id": company_id}))
+            category = self._tag("categ_%s" % k, self.env["product.category"].sudo().create(
+                {"name": "Assets - %s" % code}))
+            vals.update({
+                "asset_warehouse_id": wh.id, "asset_custody_location_id": custody.id,
+                "asset_store_location_id": store.id, "asset_disposal_location_id": loss.id,
+                "asset_product_category_id": category.id,
+            })
+        donor.sudo().write(vals)
+
     # ----------------------------------------------------------------- setup
     def _gen_setup(self, st):
         company = st["company"]
         st["acc"], st["jrn"] = {}, {}
-        needs_accounts = not (company.arcs_expense_journal_id and company.arcs_expense_clearing_account_id)
-        if needs_accounts and self.env["account.move"].sudo().search_count(
+        if self.env["account.move"].sudo().search_count(
                 [("state", "=", "posted"), ("company_id", "=", company.id)]):
             raise UserError(_(
                 "This database already has posted accounting entries, so it looks like a real "
@@ -82,63 +150,11 @@ class ArcsDemoSetup(models.AbstractModel):
             plan = self._tag("plan_grants", self.env["account.analytic.plan"].sudo().create({"name": "Grants"}))
         st["plan"] = plan
 
-        # cost accounts, one per budget category
-        for key, code, name in [
-            ("salaries", "600100", "Salaries and Wages"),
-            ("vaccines", "600200", "Vaccines and Medical Supplies"),
-            ("training", "600300", "Training Costs"),
-            ("travel", "600400", "Field Travel"),
-            ("admin", "600500", "Administration"),
-            ("operating", "600600", "Operating Costs"),
-            ("equipment", "600700", "Equipment and Assets Purchased"),
-        ]:
-            self._account(st, key, code, name, "expense")
-        self._account(st, "clearing", "210100", "Expense Clearing", "liability_current")
-        self._account(st, "bank", "101100", "ARCS Bank", "asset_cash")
-        self._account(st, "donor_source", "101900", "Donor Funds Source", "asset_cash")
-        self._account(st, "adv_cash", "101200", "Advance Cash", "asset_cash")
-        self._account(st, "adv_receivable", "130100", "Staff Advances Receivable", "asset_current")
-        self._account(st, "adv_payable", "210200", "Advances Payable (Clearing)", "liability_current")
-        self._account(st, "adv_clearing", "130200", "Advance Clearing", "asset_current")
-        self._account(st, "disp_income", "490100", "Disposal Proceeds", "income")
-        self._account(st, "disp_loss", "690100", "Disposal Write-off", "expense")
-
-        self._journal(st, "expense", "AEXP", "ARCS Expenses", "general")
-        self._journal(st, "bank", "ABNK", "ARCS Bank", "bank",
-                      default_account_id=st["acc"]["bank"].id)
-        self._journal(st, "advance", "AADV", "ARCS Advances", "general")
-        self._journal(st, "disposal", "ADSP", "ARCS Asset Disposal", "general")
-
+        st["cost"] = {}  # (donor id, category key) -> that donor's own cost account
         vals = {
             "arcs_default_analytic_plan_id": plan,
-            "arcs_expense_journal_id": st["jrn"]["expense"],
-            "arcs_expense_clearing_account_id": st["acc"]["clearing"],
-            "arcs_advance_book": True,
-            "arcs_advance_journal_id": st["jrn"]["advance"],
-            "arcs_advance_account_id": st["acc"]["adv_receivable"],
-            "arcs_advance_payable_account_id": st["acc"]["adv_payable"],
-            "arcs_advance_cash_account_id": st["acc"]["adv_cash"],
-            "arcs_advance_clearing_account_id": st["acc"]["adv_clearing"],
             "arcs_enforce_program_ceilings": True,
-            "asset_book_disposal": True,
-            "asset_disposal_journal_id": st["jrn"]["disposal"],
-            "asset_disposal_income_account_id": st["acc"]["disp_income"],
-            "asset_disposal_loss_account_id": st["acc"]["disp_loss"],
         }
-        # stock locations for the asset register
-        wh = self.env["stock.warehouse"].sudo().search([("company_id", "=", company.id)], limit=1)
-        if wh:
-            Loc = self.env["stock.location"].sudo()
-            store = Loc.search([("name", "=", "ARCS Store"), ("company_id", "=", company.id)], limit=1)
-            if not store:
-                store = self._tag("loc_store", Loc.create({
-                    "name": "ARCS Store", "usage": "internal",
-                    "location_id": wh.lot_stock_id.id, "company_id": company.id}))
-            loss = Loc.search([("usage", "=", "inventory")], limit=1)
-            vals.update({
-                "asset_warehouse_id": wh, "asset_custody_location_id": wh.lot_stock_id,
-                "asset_store_location_id": store, "asset_disposal_location_id": loss,
-            })
         self._set_company(st, vals)
 
     # ---------------------------------------------------------------- people

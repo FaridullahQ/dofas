@@ -17,21 +17,21 @@ class TestArcsEmployeeAdvance(TransactionCase):
             {"name": "Advances to Staff", "code": "ARCSADV120", "account_type": "asset_current"})
         cls.payable_account = cls.env["account.account"].create(
             {"name": "Advances Payable", "code": "ARCSADV220", "account_type": "liability_current"})
-        cls.company.write({
-            "arcs_advance_book": True,
-            "arcs_advance_journal_id": cls.env["account.journal"].search(
-                [("type", "=", "general")], limit=1).id,
-            "arcs_advance_account_id": cls.adv_account.id,
-            "arcs_advance_payable_account_id": cls.payable_account.id,
-            "arcs_advance_cash_account_id": cls.env["account.journal"].search(
-                [("type", "=", "cash")], limit=1).default_account_id.id,
-            "arcs_advance_clearing_account_id": cls.exp_acc.id,
-            "arcs_expense_clearing_account_id": cls.exp_acc.id,
-        })
         cls.cash_journal = cls.env["account.journal"].search([("type", "=", "cash")], limit=1)
 
         cls.donor = cls.env["arcs.donor"].create(
             {"name": "UNDP", "code": "UNDP-ADV", "donor_type": "multilateral"})
+        cls.donor.write({
+            "advance_book": True,
+            "advance_journal_id": cls.env["account.journal"].search(
+                [("type", "=", "general")], limit=1).id,
+            "advance_account_id": cls.adv_account.id,
+            "advance_payable_account_id": cls.payable_account.id,
+            "advance_cash_account_id": cls.env["account.journal"].search(
+                [("type", "=", "cash")], limit=1).default_account_id.id,
+            "advance_clearing_account_id": cls.exp_acc.id,
+            "expense_clearing_account_id": cls.exp_acc.id,
+        })
         cls.grant = cls.env["arcs.grant"].create({
             "name": "Health", "grant_number": "GR-ADV-1", "donor_id": cls.donor.id,
             "currency_id": cls.company.currency_id.id, "funding_model": "grant_based",
@@ -247,7 +247,7 @@ class TestArcsEmployeeAdvance(TransactionCase):
         debit_line = advance.move_id.line_ids.filtered(lambda l: l.debit)
         credit_line = advance.move_id.line_ids.filtered(lambda l: l.credit)
         self.assertEqual(debit_line.account_id, self.payable_account)
-        self.assertEqual(credit_line.account_id, self.company.arcs_advance_cash_account_id)
+        self.assertEqual(credit_line.account_id, self.donor.advance_cash_account_id)
 
     def test_cancel_locked_advance_reverses_the_lock_entry(self):
         advance = self._draft_advance(800.0)
@@ -271,7 +271,7 @@ class TestArcsEmployeeAdvance(TransactionCase):
         zero-argument action_issue() call for the DISBURSEMENT leg still
         respects the 'Book Advances to the Ledger' toggle exactly as
         before, for any caller not going through the new wizard."""
-        self.company.arcs_advance_book = False
+        self.donor.advance_book = False
         advance = self._draft_advance(500.0)
         advance.action_lock()
         self.assertTrue(advance.lock_move_id)  # always posted, toggle or not
@@ -280,18 +280,18 @@ class TestArcsEmployeeAdvance(TransactionCase):
         self.assertEqual(advance.state, "issued")
         self.assertFalse(advance.move_id)  # toggle off -> no disbursement move, as always
 
-        self.company.arcs_advance_book = True
+        self.donor.advance_book = True
         advance2 = self._draft_advance(500.0)
         advance2.action_lock()
         advance2.action_issue()
         self.assertTrue(advance2.move_id)  # toggle on -> posts, as always
-        self.assertEqual(advance2.move_id.journal_id, self.company.arcs_advance_journal_id)
+        self.assertEqual(advance2.move_id.journal_id, self.donor.advance_journal_id)
 
     def test_disbursement_wizard_always_posts_regardless_of_toggle(self):
         """The wizard path always posts a real disbursement entry, even
         with the ledger-booking toggle off - the toggle only ever governed
         the legacy bare-call path."""
-        self.company.arcs_advance_book = False
+        self.donor.advance_book = False
         advance = self._draft_advance(500.0)
         advance.action_lock()
 
